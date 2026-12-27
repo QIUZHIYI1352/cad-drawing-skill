@@ -1,0 +1,9 @@
+{
+  "input_rpm": 960,
+  "intervals_per_pitch": 720,
+  "source": "RD-012 设计演示，转速与对称偏差均为模板假设，未指定制造公差。",
+  "symmetric_mm": {
+    "shaft_pitch": 0.05, "face_width": 0.04, "key_length": 0.10,
+    "case_half": 0.12, "offset": 0.08, "bearing_center": 0.06, "bearing_width": 0.06
+  }
+}

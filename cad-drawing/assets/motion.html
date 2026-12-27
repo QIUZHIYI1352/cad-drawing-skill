@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RD-012 · 两级齿轮传动</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071420;color:#eaf3f8;font:16px system-ui,"Noto Sans CJK SC",sans-serif}
+main{width:min(1440px,100%);margin:auto}canvas{width:100%;display:block}section{padding:16px 4%;display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#102435}
+button,select{border:1px solid #39607a;padding:9px 16px;border-radius:5px;font:inherit;background:#163047;color:white;cursor:pointer}
+#run{background:#91e7d7;color:#082238;min-width:90px;font-weight:600}input{accent-color:#91e7d7;flex:1;min-width:140px}p{font-size:14px;color:#acc4d3;margin:16px 4%;line-height:1.7}
+</style>
+<main><canvas width="1600" height="900" id="scene" aria-label="两对外啮合直齿轮传动示意"></canvas>
+<section><button id="run">暂停</button><button id="reset">复位</button><input id="slider" type="range" min="0" max="10000" value="0" aria-label="循环相位">
+<label>慢放 <select id="slow"><option>60</option><option selected>24</option><option>12</option><option>6</option></select> 倍</label><button id="next">前进一齿</button></section>
+<p>拖动滑块查看同一时刻的两级传动。两只青色齿轮固定在同一中间轴上。圆点标记转角，虚线为分度圆。两级分别缩放，轮毂及轴端简化显示。正向为图中逆时针。转速为示例，齿轮按理想传动比运动，未模拟载荷或齿面弹性。</p></main>
+<script>
+const data=__MECHANISM__;
+const el=id=>document.getElementById(id),c=el('scene').getContext('2d'),TAU=2*Math.PI;
+const gold='#ffc275',mint='#61d7c9',blue='#8abfff',white='#e8f3fa',dim='#95b2c6',bg='#081927';
+const contour=data.curves.map(points=>{let p=new Path2D();points.forEach(([x,z],i)=>i?p.lineTo(x,-z):p.moveTo(x,-z));p.closePath();return p});
+function txt(s,x,y,size,color=white,bold=500,align='left'){c.textAlign=align;c.font=bold+' '+size+'px "Noto Sans CJK SC",sans-serif';c.fillStyle=color;c.fillText(s,x,y)}
+function circle(x,y,r,fill,border,w=1){c.beginPath();c.arc(x,y,r,0,TAU);if(fill){c.fillStyle=fill;c.fill()}if(border){c.lineWidth=w;c.strokeStyle=border;c.stroke()}}
+function line(x,y,u,v,col,w=1){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()}
+function gear(i,x,y,scale,t){
+const k=[0,1,1,2][i],col=[gold,mint,blue][k],r=scale*data.pitch[i],shaft=scale*data.bore[i],big=i%2;
+c.save();c.translate(x,y);c.rotate(-t*TAU*data.rpm[k]/60);c.save();c.scale(scale,scale);
+c.fillStyle=col;c.fill(contour[i]);c.restore();
+circle(0,0,r*.895,'#0b2334',col,1.6);
+circle(0,0,r*.85,col+'30',col+'90',2);
+if(big){for(let j=0;j<6;j++){let a=TAU*(j+.5)/6;circle(Math.cos(a)*r*.59,Math.sin(a)*r*.59,r*.14,bg,col+'a0',2)}}
+circle(0,0,shaft*1.23,'#102738',col,2);circle(0,0,shaft,col+'44',col,2);
+c.setLineDash([5,8]);circle(0,0,r,null,bg,1.6);c.setLineDash([]);
+line(0,0,0,-shaft*.90,col,4);circle(0,-shaft*.79,5,col);
+circle(0,0,5,bg,col,2);c.restore()
+}
+function draw(t){
+c.fillStyle=bg;c.fillRect(0,0,1600,900);
+for(let x=0;x<1600;x+=32)for(let y=155;y<731;y+=32){c.fillStyle='#183345';c.fillRect(x,y,1.6,1.6)}
+txt('RD-012    /    两级齿轮传动',52,62,37,white,700);
+txt('总传动比   '+(data.rpm[0]/data.rpm[2]).toFixed(3).replace(/\.000$/,''),1540,60,27,mint,600,'right');
+line(52,91,1548,91,'#2a4658');line(800,122,800,708,'#2a4658');
+for(let j=0;j<2;j++){
+const k=2*j,L=52+800*j,R=L+696,p=data.pitch[k],q=data.pitch[k+1],s=Math.min(240/q,628/(2*(p+q))),dx=(p+q)*s;
+const x=L+348-q*s,y=435;
+txt((j?'02    低速级':'01    高速级'),L,144,26,white,600);
+txt(data.teeth[k]+' / '+data.teeth[k+1]+' 齿     ·     a = '+(p+q)+' mm',R,144,21,dim,500,'right');
+line(L,y,R,y,'#355267');gear(k,x,y,s,t);gear(k+1,x+dx,y,s,t);
+txt('采样最小齿廓距离   '+(1000*data.meshes[j].min_mm).toFixed(2)+' μm',L,708,20,dim);
+}
+line(52,737,1548,737,'#355267');
+for(let j=0;j<3;j++){
+let x=53+j*380;txt(['输入轴','中间轴','输出轴'][j],x,782,20,dim);
+txt(Number(data.rpm[j].toFixed(2))+' r/min',x,838,37,[gold,mint,blue][j],600);
+}
+txt('模型时间    '+t.toFixed(3)+' s',1548,782,21,dim,500,'right');
+txt('循环进度    '+(100*t/data.seconds).toFixed(1)+' %',1548,833,26,white,600,'right');
+line(52,870,1548,870,'#1c384b',6);line(52,870,52+1496*t/data.seconds,870,mint,6)
+}
+let playing=true,t=0,prev=performance.now();
+function show(v){t=Math.max(0,Math.min(data.seconds,v));draw(t);el('slider').value=Math.round(10000*t/data.seconds)}
+function pause(){playing=false;el('run').textContent='播放'}
+function loop(now){if(playing)show((t+Math.min(.15,(now-prev)/1000)/Number(el('slow').value))%data.seconds);prev=now;requestAnimationFrame(loop)}
+el('run').onclick=()=>{if(playing)pause();else{playing=true;el('run').textContent='暂停'}};
+el('slider').oninput=e=>{pause();show(data.seconds*e.target.value/10000)};
+el('next').onclick=()=>{pause();show((t+60/data.rpm[0]/data.teeth[0])%data.seconds)};
+el('reset').onclick=()=>{pause();show(0)};draw(0);requestAnimationFrame(loop)
+</script></html>

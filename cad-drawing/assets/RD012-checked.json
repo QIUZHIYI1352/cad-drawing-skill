@@ -1,0 +1,1054 @@
+{
+  "profiles": {
+    "C1": {
+      "geometry": "df1edb9ddf1399b70e88777074ac02691cb95766c49223e202b8004f3e452254",
+      "sections": {
+        "front.case": 1,
+        "front.lid": 2,
+        "front.gasket": 2,
+        "front.plate": 5,
+        "front.cap": 2,
+        "plan.case": 10,
+        "plan.sleeve": 12,
+        "plan.inner": 12,
+        "plan.outer": 12,
+        "plan.gasket": 12,
+        "plan.cap": 8,
+        "plan.seal": 4,
+        "plan.gear1": 2,
+        "plan.gear2": 2,
+        "plan.gear3": 2,
+        "plan.gear4": 2,
+        "side.case": 4,
+        "side.lid": 5,
+        "side.sleeve": 4,
+        "side.inner": 4,
+        "side.outer": 4,
+        "side.gasket": 4,
+        "side.cap": 3,
+        "side.seal": 2,
+        "side.gear4": 4,
+        "detail.lid": 1,
+        "detail.gasket": 1,
+        "detail.sleeve": 1,
+        "detail.inner": 1,
+        "detail.outer": 1,
+        "detail.cap": 1,
+        "detail.seal": 1
+      },
+      "input": {
+        "drawing": "RD-012",
+        "unit": "mm",
+        "pressure": 20,
+        "stages": [
+          {
+            "m": 2.5,
+            "z": [
+              20,
+              80
+            ],
+            "width": [
+              38,
+              34
+            ],
+            "y": -32
+          },
+          {
+            "m": 3.5,
+            "z": [
+              24,
+              72
+            ],
+            "width": [
+              52,
+              48
+            ],
+            "y": 27
+          }
+        ],
+        "shafts": [
+          25,
+          35,
+          50
+        ],
+        "ends": [
+          [
+            -92,
+            174
+          ],
+          [
+            -92,
+            92
+          ],
+          [
+            -190,
+            92
+          ]
+        ],
+        "bearings": [
+          [
+            52,
+            15
+          ],
+          [
+            72,
+            17
+          ],
+          [
+            90,
+            20
+          ]
+        ],
+        "bearing_y": 81,
+        "case": [
+          -65,
+          455,
+          94,
+          69,
+          -171,
+          157
+        ],
+        "flange_x": [
+          -57,
+          60,
+          204,
+          384,
+          447
+        ],
+        "base": [
+          -93,
+          483,
+          112,
+          18
+        ],
+        "mount_x": [
+          -78,
+          468
+        ],
+        "mount_y": [
+          -82,
+          82
+        ],
+        "mount_d": 17,
+        "tooth_thinning_per_gear": 0.05,
+        "revision": "C1",
+        "gear_seats": [
+          30,
+          40,
+          40,
+          55
+        ],
+        "keys": [
+          [
+            8,
+            7,
+            32
+          ],
+          [
+            12,
+            8,
+            28
+          ],
+          [
+            12,
+            8,
+            45
+          ],
+          [
+            16,
+            10,
+            40
+          ]
+        ],
+        "bearing_codes": [
+          "6205",
+          "6207",
+          "6210"
+        ],
+        "seal_od": [
+          37,
+          0,
+          65
+        ],
+        "oil_z": -94,
+        "locating_pins": [
+          [
+            46,
+            -104
+          ],
+          [
+            367,
+            104
+          ]
+        ]
+      },
+      "style": {
+        "version": "RD-A0-B.2",
+        "sheet": [
+          1189,
+          841
+        ],
+        "scale": 1,
+        "frame": [
+          25,
+          10,
+          1179,
+          831
+        ],
+        "font": "NotoSansCJK-Regular.ttc",
+        "title": 7.4,
+        "heading": 5,
+        "text": 3.6,
+        "small": 3.05,
+        "dimension": 3.7,
+        "num": 4.5,
+        "layers": {
+          "OUTLINE": [
+            7,
+            "Continuous",
+            50
+          ],
+          "DETAIL": [
+            7,
+            "Continuous",
+            25
+          ],
+          "AXIS": [
+            4,
+            "CENTER",
+            18
+          ],
+          "HIDDEN": [
+            8,
+            "DASHED",
+            20
+          ],
+          "HATCH": [
+            8,
+            "Continuous",
+            18
+          ],
+          "PITCH": [
+            4,
+            "CENTER",
+            18
+          ],
+          "DIM": [
+            3,
+            "Continuous",
+            25
+          ],
+          "LABEL": [
+            7,
+            "Continuous",
+            25
+          ],
+          "FRAME": [
+            7,
+            "Continuous",
+            70
+          ],
+          "TITLE": [
+            7,
+            "Continuous",
+            25
+          ],
+          "LEADER": [
+            5,
+            "Continuous",
+            25
+          ],
+          "CUT": [
+            7,
+            "Continuous",
+            70
+          ],
+          "OIL": [
+            4,
+            "Continuous",
+            18
+          ]
+        },
+        "ink": {
+          "OUTLINE": "#101a22",
+          "DETAIL": "#182530",
+          "DIM": "#123e63",
+          "AXIS": "#406682",
+          "PITCH": "#33597a",
+          "HATCH": "#374552",
+          "HIDDEN": "#3b4c55",
+          "LEADER": "#124563",
+          "OIL": "#266281"
+        },
+        "fill": {
+          "case": [
+            45,
+            2.8
+          ],
+          "lid": [
+            -45,
+            2.8
+          ],
+          "cap": [
+            -45,
+            2.35
+          ],
+          "outer": [
+            -45,
+            1.35
+          ],
+          "inner": [
+            45,
+            1.35
+          ],
+          "sleeve": [
+            -45,
+            1.8
+          ],
+          "gear1": [
+            45,
+            2.25
+          ],
+          "gear2": [
+            -45,
+            2.6
+          ],
+          "gear3": [
+            45,
+            2.4
+          ],
+          "gear4": [
+            -45,
+            2.85
+          ],
+          "seal": [
+            45,
+            0.75
+          ],
+          "gasket": [
+            -45,
+            0.9
+          ],
+          "plate": [
+            45,
+            1.9
+          ]
+        },
+        "views": {
+          "front": [
+            154,
+            612
+          ],
+          "plan": [
+            154,
+            220
+          ],
+          "side": [
+            925,
+            612
+          ]
+        }
+      }
+    },
+    "C2": {
+      "geometry": "59ac285750e2f4b8c97eb2d0c7dc6fe75ed011c517f99e7956ea6b99191030c2",
+      "sections": {
+        "front.case": 1,
+        "front.lid": 2,
+        "front.gasket": 2,
+        "front.plate": 5,
+        "front.cap": 2,
+        "plan.case": 10,
+        "plan.sleeve": 12,
+        "plan.inner": 12,
+        "plan.outer": 12,
+        "plan.gasket": 12,
+        "plan.cap": 8,
+        "plan.seal": 4,
+        "plan.gear1": 2,
+        "plan.gear2": 2,
+        "plan.gear3": 2,
+        "plan.gear4": 2,
+        "side.case": 4,
+        "side.lid": 5,
+        "side.sleeve": 4,
+        "side.inner": 4,
+        "side.outer": 4,
+        "side.gasket": 4,
+        "side.cap": 3,
+        "side.seal": 2,
+        "side.gear4": 4,
+        "detail.lid": 1,
+        "detail.gasket": 1,
+        "detail.sleeve": 1,
+        "detail.inner": 1,
+        "detail.outer": 1,
+        "detail.cap": 1,
+        "detail.seal": 1
+      },
+      "input": {
+        "drawing": "RD-012",
+        "unit": "mm",
+        "pressure": 20,
+        "stages": [
+          {
+            "m": 2.5,
+            "z": [
+              25,
+              75
+            ],
+            "width": [
+              38,
+              34
+            ],
+            "y": -32
+          },
+          {
+            "m": 3.5,
+            "z": [
+              24,
+              72
+            ],
+            "width": [
+              52,
+              48
+            ],
+            "y": 27
+          }
+        ],
+        "shafts": [
+          25,
+          35,
+          50
+        ],
+        "ends": [
+          [
+            -92,
+            174
+          ],
+          [
+            -92,
+            92
+          ],
+          [
+            -190,
+            92
+          ]
+        ],
+        "bearings": [
+          [
+            52,
+            15
+          ],
+          [
+            72,
+            17
+          ],
+          [
+            90,
+            20
+          ]
+        ],
+        "bearing_y": 81,
+        "case": [
+          -65,
+          455,
+          94,
+          69,
+          -171,
+          157
+        ],
+        "flange_x": [
+          -57,
+          60,
+          204,
+          384,
+          447
+        ],
+        "base": [
+          -93,
+          483,
+          112,
+          18
+        ],
+        "mount_x": [
+          -78,
+          468
+        ],
+        "mount_y": [
+          -82,
+          82
+        ],
+        "mount_d": 17,
+        "tooth_thinning_per_gear": 0.05,
+        "revision": "C2",
+        "gear_seats": [
+          30,
+          40,
+          40,
+          55
+        ],
+        "keys": [
+          [
+            8,
+            7,
+            32
+          ],
+          [
+            12,
+            8,
+            28
+          ],
+          [
+            12,
+            8,
+            45
+          ],
+          [
+            16,
+            10,
+            40
+          ]
+        ],
+        "bearing_codes": [
+          "6205",
+          "6207",
+          "6210"
+        ],
+        "seal_od": [
+          37,
+          0,
+          65
+        ],
+        "oil_z": -94,
+        "locating_pins": [
+          [
+            46,
+            -104
+          ],
+          [
+            367,
+            104
+          ]
+        ]
+      },
+      "style": {
+        "version": "RD-A0-B.2",
+        "sheet": [
+          1189,
+          841
+        ],
+        "scale": 1,
+        "frame": [
+          25,
+          10,
+          1179,
+          831
+        ],
+        "font": "NotoSansCJK-Regular.ttc",
+        "title": 7.4,
+        "heading": 5,
+        "text": 3.6,
+        "small": 3.05,
+        "dimension": 3.7,
+        "num": 4.5,
+        "layers": {
+          "OUTLINE": [
+            7,
+            "Continuous",
+            50
+          ],
+          "DETAIL": [
+            7,
+            "Continuous",
+            25
+          ],
+          "AXIS": [
+            4,
+            "CENTER",
+            18
+          ],
+          "HIDDEN": [
+            8,
+            "DASHED",
+            20
+          ],
+          "HATCH": [
+            8,
+            "Continuous",
+            18
+          ],
+          "PITCH": [
+            4,
+            "CENTER",
+            18
+          ],
+          "DIM": [
+            3,
+            "Continuous",
+            25
+          ],
+          "LABEL": [
+            7,
+            "Continuous",
+            25
+          ],
+          "FRAME": [
+            7,
+            "Continuous",
+            70
+          ],
+          "TITLE": [
+            7,
+            "Continuous",
+            25
+          ],
+          "LEADER": [
+            5,
+            "Continuous",
+            25
+          ],
+          "CUT": [
+            7,
+            "Continuous",
+            70
+          ],
+          "OIL": [
+            4,
+            "Continuous",
+            18
+          ]
+        },
+        "ink": {
+          "OUTLINE": "#101a22",
+          "DETAIL": "#182530",
+          "DIM": "#123e63",
+          "AXIS": "#406682",
+          "PITCH": "#33597a",
+          "HATCH": "#374552",
+          "HIDDEN": "#3b4c55",
+          "LEADER": "#124563",
+          "OIL": "#266281"
+        },
+        "fill": {
+          "case": [
+            45,
+            2.8
+          ],
+          "lid": [
+            -45,
+            2.8
+          ],
+          "cap": [
+            -45,
+            2.35
+          ],
+          "outer": [
+            -45,
+            1.35
+          ],
+          "inner": [
+            45,
+            1.35
+          ],
+          "sleeve": [
+            -45,
+            1.8
+          ],
+          "gear1": [
+            45,
+            2.25
+          ],
+          "gear2": [
+            -45,
+            2.6
+          ],
+          "gear3": [
+            45,
+            2.4
+          ],
+          "gear4": [
+            -45,
+            2.85
+          ],
+          "seal": [
+            45,
+            0.75
+          ],
+          "gasket": [
+            -45,
+            0.9
+          ],
+          "plate": [
+            45,
+            1.9
+          ]
+        },
+        "views": {
+          "front": [
+            154,
+            612
+          ],
+          "plan": [
+            154,
+            220
+          ],
+          "side": [
+            925,
+            612
+          ]
+        }
+      }
+    },
+    "C3": {
+      "geometry": "31ce81dbc52c57f024cc428eec1858d8389a6c54cc8b3ae5c501578258701b2a",
+      "sections": {
+        "front.case": 1,
+        "front.lid": 2,
+        "front.gasket": 2,
+        "front.plate": 5,
+        "front.cap": 2,
+        "plan.case": 10,
+        "plan.sleeve": 12,
+        "plan.inner": 12,
+        "plan.outer": 12,
+        "plan.gasket": 12,
+        "plan.cap": 8,
+        "plan.seal": 4,
+        "plan.gear1": 2,
+        "plan.gear2": 2,
+        "plan.gear3": 2,
+        "plan.gear4": 2,
+        "side.case": 4,
+        "side.lid": 5,
+        "side.sleeve": 4,
+        "side.inner": 4,
+        "side.outer": 4,
+        "side.gasket": 4,
+        "side.cap": 3,
+        "side.seal": 2,
+        "side.gear4": 4,
+        "detail.lid": 1,
+        "detail.gasket": 1,
+        "detail.sleeve": 1,
+        "detail.inner": 1,
+        "detail.outer": 1,
+        "detail.cap": 1,
+        "detail.seal": 1
+      },
+      "input": {
+        "drawing": "RD-012",
+        "unit": "mm",
+        "pressure": 20,
+        "stages": [
+          {
+            "m": 2.5,
+            "z": [
+              25,
+              75
+            ],
+            "width": [
+              38,
+              34
+            ],
+            "y": -32
+          },
+          {
+            "m": 3.5,
+            "z": [
+              27,
+              69
+            ],
+            "width": [
+              52,
+              48
+            ],
+            "y": 27
+          }
+        ],
+        "shafts": [
+          25,
+          35,
+          50
+        ],
+        "ends": [
+          [
+            -92,
+            174
+          ],
+          [
+            -92,
+            92
+          ],
+          [
+            -190,
+            92
+          ]
+        ],
+        "bearings": [
+          [
+            52,
+            15
+          ],
+          [
+            72,
+            17
+          ],
+          [
+            90,
+            20
+          ]
+        ],
+        "bearing_y": 81,
+        "case": [
+          -65,
+          455,
+          94,
+          69,
+          -171,
+          157
+        ],
+        "flange_x": [
+          -57,
+          60,
+          204,
+          384,
+          447
+        ],
+        "base": [
+          -93,
+          483,
+          112,
+          18
+        ],
+        "mount_x": [
+          -78,
+          468
+        ],
+        "mount_y": [
+          -82,
+          82
+        ],
+        "mount_d": 17,
+        "tooth_thinning_per_gear": 0.05,
+        "revision": "C3",
+        "gear_seats": [
+          30,
+          40,
+          40,
+          55
+        ],
+        "keys": [
+          [
+            8,
+            7,
+            32
+          ],
+          [
+            12,
+            8,
+            28
+          ],
+          [
+            12,
+            8,
+            45
+          ],
+          [
+            16,
+            10,
+            40
+          ]
+        ],
+        "bearing_codes": [
+          "6205",
+          "6207",
+          "6210"
+        ],
+        "seal_od": [
+          37,
+          0,
+          65
+        ],
+        "oil_z": -94,
+        "locating_pins": [
+          [
+            46,
+            -104
+          ],
+          [
+            367,
+            104
+          ]
+        ]
+      },
+      "style": {
+        "version": "RD-A0-B.2",
+        "sheet": [
+          1189,
+          841
+        ],
+        "scale": 1,
+        "frame": [
+          25,
+          10,
+          1179,
+          831
+        ],
+        "font": "NotoSansCJK-Regular.ttc",
+        "title": 7.4,
+        "heading": 5,
+        "text": 3.6,
+        "small": 3.05,
+        "dimension": 3.7,
+        "num": 4.5,
+        "layers": {
+          "OUTLINE": [
+            7,
+            "Continuous",
+            50
+          ],
+          "DETAIL": [
+            7,
+            "Continuous",
+            25
+          ],
+          "AXIS": [
+            4,
+            "CENTER",
+            18
+          ],
+          "HIDDEN": [
+            8,
+            "DASHED",
+            20
+          ],
+          "HATCH": [
+            8,
+            "Continuous",
+            18
+          ],
+          "PITCH": [
+            4,
+            "CENTER",
+            18
+          ],
+          "DIM": [
+            3,
+            "Continuous",
+            25
+          ],
+          "LABEL": [
+            7,
+            "Continuous",
+            25
+          ],
+          "FRAME": [
+            7,
+            "Continuous",
+            70
+          ],
+          "TITLE": [
+            7,
+            "Continuous",
+            25
+          ],
+          "LEADER": [
+            5,
+            "Continuous",
+            25
+          ],
+          "CUT": [
+            7,
+            "Continuous",
+            70
+          ],
+          "OIL": [
+            4,
+            "Continuous",
+            18
+          ]
+        },
+        "ink": {
+          "OUTLINE": "#101a22",
+          "DETAIL": "#182530",
+          "DIM": "#123e63",
+          "AXIS": "#406682",
+          "PITCH": "#33597a",
+          "HATCH": "#374552",
+          "HIDDEN": "#3b4c55",
+          "LEADER": "#124563",
+          "OIL": "#266281"
+        },
+        "fill": {
+          "case": [
+            45,
+            2.8
+          ],
+          "lid": [
+            -45,
+            2.8
+          ],
+          "cap": [
+            -45,
+            2.35
+          ],
+          "outer": [
+            -45,
+            1.35
+          ],
+          "inner": [
+            45,
+            1.35
+          ],
+          "sleeve": [
+            -45,
+            1.8
+          ],
+          "gear1": [
+            45,
+            2.25
+          ],
+          "gear2": [
+            -45,
+            2.6
+          ],
+          "gear3": [
+            45,
+            2.4
+          ],
+          "gear4": [
+            -45,
+            2.85
+          ],
+          "seal": [
+            45,
+            0.75
+          ],
+          "gasket": [
+            -45,
+            0.9
+          ],
+          "plate": [
+            45,
+            1.9
+          ]
+        },
+        "views": {
+          "front": [
+            154,
+            612
+          ],
+          "plan": [
+            154,
+            220
+          ],
+          "side": [
+            925,
+            612
+          ]
+        }
+      }
+    }
+  }
+}

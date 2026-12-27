@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RD-012 · 工况对比</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f7;color:#133044;font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1060px;margin:36px auto;padding:0 20px}header{background:#102d43;color:#fff;padding:24px 32px;border-radius:12px 12px 0 0}
+header small{color:#8adcca;letter-spacing:2px}h1{margin:4px 0;font-size:28px}p{margin:8px 0;color:#59707c}header p{color:#d0e5eb}
+section{background:white;padding:22px 30px}#tools{display:grid;grid-template-columns:1fr 1fr auto;gap:32px;align-items:center}
+input{width:100%;accent-color:#08786d}b{float:right}button{padding:11px 17px;background:#e7f1f1;color:#005953;border:0;border-radius:5px;cursor:pointer}
+#result{background:#d9efe9;font-size:17px;font-weight:600;color:#076055;padding:15px 30px}#result.bad{color:#913916;background:#fee8da}
+table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:right;border-bottom:1px solid #dde7ec;padding:9px 12px}td:first-child,th:first-child{text-align:left}
+th{font-size:13px;color:#58717f}tr.bad{color:#a23b14;background:#ffefe4}i{display:inline-block;min-width:65px;width:48%;margin-left:10px;position:relative;background:#e9eff1;height:7px;border-radius:4px}
+i:after{content:"";position:absolute;top:-3px;bottom:-3px;left:66.667%;width:1px;background:#123244}em{display:block;height:100%;border-radius:4px;background:#148979}.bad em{background:#b64e22}
+@media(max-width:680px){main{padding:0;margin:0}#tools{grid-template-columns:1fr;gap:12px}section,header{padding:16px}h1{font-size:23px}}
+</style>
+<main><header><small id="tag"></small><h1>输入工况与校核余量</h1><p>拖动滑块比较 19 项计算值。示例材料、轴承额定动载荷及阈值保持不变。</p></header>
+<section id="tools"><label>输入功率 <b id="P"></b><input id="power" type="range" min="25" max="250" value="100" step="1"></label>
+<label>输入转速 <b id="N"></b><input id="speed" type="range" min="40" max="200" value="100" step="1"></label>
+<button id="reset">恢复原工况</button></section><div id="result" aria-live="polite"></div>
+<section><p>表内按限值利用率从高到低排列。黑色短线表示 100%，橙色表示超过示例限值。</p>
+<div style="overflow:auto"><table><thead><tr><th>校核项</th><th>原工况</th><th>当前工况</th><th>要求</th><th>限值利用率</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p>适用条件为同一台减速器、线弹性、稳态扭矩和纯径向载荷。转速变化未引入动载系数、润滑和温升修正。低于限值不能代替设计签审。调整仅用于比较，不改写 STEP 和交付报告。</p></section></main>
+<script>
+const base=__BASELINE__;
+const el=id=>document.getElementById(id),fmt=n=>n.toLocaleString('zh-CN',{maximumSignificantDigits:5});
+function estimate(power,speed){
+ const q=power/speed;
+ return base.checks.map(([name,old,op,limit])=>{
+ const now=old*(name.includes('L10h')?1/(speed*q**3):name.includes('赫兹')?Math.sqrt(q):op==='>='?1/q:q);
+ const use=op==='>='?limit/now:now/limit;return {name,old,op,limit,now,use}
+ }).sort((a,b)=>b.use-a.use)
+}
+function run(){
+ const power=+el('power').value/100,speed=+el('speed').value/100;
+ const rows=estimate(power,speed),bad=rows.filter(r=>r.use>1).length;
+ el('P').textContent=fmt(power*base.power)+' kW';el('N').textContent=fmt(speed*base.speed)+' r/min';
+ el('result').className=bad?'bad':'';
+ el('result').textContent=(bad?bad+' 项超限':'各项均在示例限值内')+'　/　最高利用率 '+(rows[0].use*100).toFixed(1)+'%　'+rows[0].name;
+ el('rows').innerHTML=rows.map(r=>'<tr class="'+(r.use>1?'bad':'')+'"><td>'+r.name+'</td><td>'+fmt(r.old)+'</td><td>'+fmt(r.now)+'</td><td>'+(r.op==='>='?'≥ ':'≤ ')+fmt(r.limit)+'</td><td>'+(100*r.use).toFixed(1)+'%<i><em style="width:'+Math.min(100,r.use*100/1.5)+'%"></em></i></td></tr>').join('')
+}
+el('tag').textContent='RD-012   /   '+base.revision+'     ·     工况系数 '+base.service;
+el('power').oninput=el('speed').oninput=run;
+el('reset').onclick=()=>{el('power').value=el('speed').value=100;run()};run()
+</script></html>

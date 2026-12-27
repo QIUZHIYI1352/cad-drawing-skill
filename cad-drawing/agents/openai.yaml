@@ -1,0 +1,4 @@
+interface:
+  display_name: "CAD 参数化绘图与验收"
+  short_description: "STEP 特征与装配推断、剖切图册、变形干涉及三维有限元复核"
+  default_prompt: "使用 $cad-drawing 按我的参数生成 CAD 文件、预览和验收报告。先列出缺失参数，通过门禁后再交付。"

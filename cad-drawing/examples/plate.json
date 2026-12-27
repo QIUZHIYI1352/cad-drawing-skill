@@ -1,0 +1,6 @@
+{
+  "id": "PL-180", "kind": "plate", "width": 180, "height": 110,
+  "nx": 4, "ny": 3, "pitch_x": 44, "pitch_y": 35, "hole_d": 12,
+  "thickness": 12, "formats": ["DXF","STEP","STL","PNG","PDF"],
+  "tolerance": "ISO 2768-m", "note": "BREAK SHARP EDGES"
+}

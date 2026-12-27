@@ -1,0 +1,209 @@
+{
+  "version": "RD-A0-F.1",
+  "sheet": [
+    1189,
+    841
+  ],
+  "scale": 1,
+  "frame": [
+    25,
+    10,
+    1179,
+    831
+  ],
+  "font": "NotoSansCJK-Regular.ttc",
+  "title": 7.4,
+  "heading": 5,
+  "text": 3.6,
+  "small": 3.05,
+  "dimension": 3.7,
+  "num": 4.5,
+  "layers": {
+    "OUTLINE": [
+      7,
+      "Continuous",
+      50
+    ],
+    "DETAIL": [
+      7,
+      "Continuous",
+      25
+    ],
+    "AXIS": [
+      4,
+      "CENTER",
+      18
+    ],
+    "HIDDEN": [
+      8,
+      "DASHED",
+      20
+    ],
+    "HATCH": [
+      8,
+      "Continuous",
+      18
+    ],
+    "PITCH": [
+      4,
+      "CENTER",
+      18
+    ],
+    "DIM": [
+      3,
+      "Continuous",
+      25
+    ],
+    "LABEL": [
+      7,
+      "Continuous",
+      25
+    ],
+    "FRAME": [
+      7,
+      "Continuous",
+      70
+    ],
+    "TITLE": [
+      7,
+      "Continuous",
+      25
+    ],
+    "LEADER": [
+      5,
+      "Continuous",
+      25
+    ],
+    "CUT": [
+      7,
+      "Continuous",
+      70
+    ],
+    "OIL": [
+      4,
+      "Continuous",
+      18
+    ]
+  },
+  "ink": {
+    "OUTLINE": "#101a22",
+    "DETAIL": "#182530",
+    "DIM": "#123e63",
+    "AXIS": "#406682",
+    "PITCH": "#33597a",
+    "HATCH": "#435a6b",
+    "HIDDEN": "#3b4c55",
+    "LEADER": "#165c7b",
+    "OIL": "#266281",
+    "TITLE": "#132f41"
+  },
+  "fill": {
+    "case": [
+      45,
+      2.8
+    ],
+    "lid": [
+      -45,
+      2.8
+    ],
+    "cap": [
+      -45,
+      2.35
+    ],
+    "outer": [
+      -45,
+      1.35
+    ],
+    "inner": [
+      45,
+      1.35
+    ],
+    "sleeve": [
+      -45,
+      1.8
+    ],
+    "gear1": [
+      45,
+      2.25
+    ],
+    "gear2": [
+      -45,
+      2.6
+    ],
+    "gear3": [
+      45,
+      2.4
+    ],
+    "gear4": [
+      -45,
+      2.85
+    ],
+    "seal": [
+      45,
+      0.75
+    ],
+    "gasket": [
+      -45,
+      0.9
+    ],
+    "plate": [
+      45,
+      1.9
+    ],
+    "body": [
+      45,
+      3
+    ],
+    "cover": [
+      -45,
+      3
+    ],
+    "foot": [
+      -45,
+      2.4
+    ],
+    "pin": [
+      -45,
+      1
+    ],
+    "split": [
+      45,
+      1.3
+    ],
+    "default1": [
+      45,
+      2.5
+    ],
+    "default2": [
+      -45,
+      2.8
+    ]
+  },
+  "views": {
+    "front": [
+      155,
+      608
+    ],
+    "plan": [
+      155,
+      226
+    ],
+    "side": [
+      915,
+      608
+    ]
+  },
+  "title_block": [
+    999,
+    10,
+    1179,
+    66
+  ],
+  "bom_top": 374,
+  "standards": [
+    "GB/T 14689",
+    "GB/T 10609.1",
+    "GB/T 10609.2"
+  ],
+  "scope": "图幅、标题栏与明细表的项目样式参考，未逐条核验标准"
+}

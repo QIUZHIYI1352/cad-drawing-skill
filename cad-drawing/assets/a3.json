@@ -1,0 +1,18 @@
+{
+  "version": "MECH-A3-1.0", "sheet": [420,297], "margin": 10,
+  "origin": [148,181], "front_y": 58, "panel": 286,
+  "scales": [1,2,5,10], "gaps": [14,11,17,9],
+  "font": "DejaVuSans.ttf", "style": "MECH",
+  "text": {"small": 2.5,"normal": 3.2,"heading": 4.1,"title": 6,"dimension": 3.2},
+  "patterns": {"HIDDEN":[5,3,-2]}, "arrow_type":"OPEN", "arrow": 2.5,
+  "layers": {
+    "OUTLINE": [7,"Continuous",50],
+    "CENTER": [4,"CENTER",18],
+    "HIDDEN": [3,"HIDDEN",25],
+    "HATCH": [8,"Continuous",18],
+    "DIM": [5,"Continuous",25],
+    "FRAME": [7,"Continuous",50],
+    "TITLE": [7,"Continuous",25]
+  },
+  "defaults": {"unit":"mm","angle_unit":"deg","scale":"auto","formats":["DXF","PNG"],"tolerance":"UNSPECIFIED","note":"NONE","revision":"A"}
+}

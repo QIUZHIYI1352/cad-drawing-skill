@@ -1,0 +1,6 @@
+{
+  "id": "FL-120", "kind": "flange", "outer_d": 120, "bore_d": 46,
+  "pcd": 90, "count": 8, "start_deg": 22.5, "hole_d": 10,
+  "thickness": 14, "formats": ["DXF","STEP","STL","PDF","PNG"],
+  "tolerance": "+/-0.10 mm", "note": "REMOVE BURRS"
+}
