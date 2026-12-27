@@ -45,6 +45,7 @@ python cad-drawing/scripts/cad.py build cad-drawing/examples/flange.json --out r
 ### 从 STEP 推断装配
 
 ```bash
+mkdir -p runs
 python cad-drawing/scripts/solid/recognize.py cad-drawing/examples/fixture.step runs/nested --nest
 ```
 
