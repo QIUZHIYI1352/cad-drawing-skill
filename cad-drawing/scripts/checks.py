@@ -18,6 +18,26 @@ def rect(e,coords,record,name):
         record(f'{name} P{i+1} 坐标误差',0,math.dist(u,v))
     require(a-x>EPS and b-y>EPS,name+' 退化')
 
+def check_centers(ms,w,h,holes,s):
+    expected=[((-w/2-4*s,0),(w/2+4*s,0)),((0,-h/2-4*s),(0,h/2+4*s))]
+    for x,y,r in holes:
+        extension=r+min(s,r/3)
+        if abs(y)>EPS:
+            expected.append(((x-extension,y),(x+extension,y)))
+        if abs(x)>EPS:
+            expected.append(((x,y-extension),(x,y+extension)))
+    # Match each segment once, allowing reversed endpoints and reordered entities.
+    remaining=[(e.dxf.start,e.dxf.end) for e in ms.query('LINE[layer=="CENTER"]')]
+    require(len(remaining)==len(expected),'中心线数量错误')
+    for a,b in expected:
+        for i,(u,v) in enumerate(remaining):
+            if (u.distance(a)<=EPS and v.distance(b)<=EPS or
+                    v.distance(a)<=EPS and u.distance(b)<=EPS):
+                remaining.pop(i)
+                break
+        else:
+            raise ValueError(f'中心线位置或长度不符 {a} -> {b}')
+
 def validate(out,p,t,s,record):
     doc=ezdxf.readfile(out/'drawing.dxf')
     audit=doc.audit()
@@ -34,7 +54,7 @@ def validate(out,p,t,s,record):
     for k,(c,l,lw) in t['layers'].items():
         layer=doc.layers.get(k)
         require((layer.dxf.color,layer.dxf.linetype,layer.dxf.lineweight)==(c,l,lw)
-                and layer.is_on() and not layer.is_frozen(),k+' 样式不符')
+                and layer.is_on() and not layer.is_frozen() and layer.dxf.plot,k+' 样式不符')
     require(doc.styles.get(t['style']).dxf.font==t['font'],'字体不符')
     counts={'FRAME':1,'TITLE':5+sum(row[4]=='TITLE' for row in labels(p,s,t)),
             'DIM':(2 if flange else 3)+4,'HATCH':0,
@@ -43,6 +63,7 @@ def validate(out,p,t,s,record):
     for layer,count in counts.items():
         require(sum(e.dxf.layer==layer for e in ms)==count,layer+' 图元数量错误')
     for e in ms:
+        require(not e.dxf.invisible,'图元不可见 '+e.dxf.layer)
         require(e.dxf.layer in t['layers'] and e.dxf.color==256 and e.dxf.lineweight==-1 and
                 e.dxf.linetype.upper()=='BYLAYER','实体样式覆盖')
     frames=list(ms.query('LWPOLYLINE[layer=="FRAME"]'))
@@ -91,8 +112,10 @@ def validate(out,p,t,s,record):
     for x,y,r in ordered:
         require(r>0 and (math.hypot(x,y)+r<w/2 if flange else
                 abs(x)+r<w/2 and abs(y)+r<h/2),'轮廓越界')
+    check_centers(ms,w,h,holes,s)
     projected={round(x+j*r,9) for x,y,r in holes for j in (-1,1)}
     lines=list(ms.query('LINE[layer=="HIDDEN"]'))
+    require(len(lines)==sum(e.dxf.layer=='HIDDEN' for e in ms),'隐藏线层存在非直线图元')
     require(len(lines)==len(projected) and all(
         min(max(abs(e.dxf.start.x-x),abs(e.dxf.end.x-x),abs(e.dxf.start.y-fy+thick/2),
                 abs(e.dxf.end.y-fy-thick/2)) for e in lines)<EPS for x in projected),'隐藏线投影不符')
@@ -107,8 +130,13 @@ def validate(out,p,t,s,record):
     require(len(dims)==len(needed),'尺寸漏标或重复')
     for i,(e,v) in enumerate(zip(dims,needed)):
         record('DIM '+str(i+1),v,e.get_measurement())
-        displayed=[a.text for a in e.virtual_entities() if a.dxftype()=='MTEXT']
-        require(displayed==[('Ø' if flange and i==0 else '')+num(v)] and
+        prefix='Ø' if flange and i==0 else ''
+        require(e.dxf.text==prefix+'<>' and abs(e.override().get('dimlfac',1)-1)<1e-9,
+                '原生尺寸文字或比例被覆盖')
+        picture=list(e.virtual_entities())
+        require(all(not a.dxf.invisible for a in picture),'尺寸块含不可见图元')
+        displayed=[a.text for a in picture if a.dxftype()=='MTEXT']
+        require(displayed==[prefix+num(v)] and
                 e.dxf.dimstyle==t['style'],f'标注值不符 {displayed}')
     stats=layout_check(ms,frame,t,s)
     stats.update({'解析器':'ezdxf '+ezdxf.__version__,'错误':0,'修复':0,'闭合率':'100%',

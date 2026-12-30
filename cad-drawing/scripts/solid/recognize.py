@@ -126,13 +126,28 @@ def helix(edge,cyl):
     m,b=np.polyfit(angle,q@d,1)
     if abs(m)<.001 or np.max(np.abs(angle*m+b-q@d))>.005:return None
     return float(math.tau*m)
-if __name__=='__main__':
-    root,out=map(Path,sys.argv[1:3]);out.mkdir(exist_ok=False)
+def main(argv=None):
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
+    parser.add_argument('source',type=Path)
+    parser.add_argument('output',type=Path)
+    parser.add_argument('--rd',action='store_true',help='读取 RD-012 任务目录及其 parts.json')
+    parser.add_argument('--nest',action='store_true',help='求解单链圆柱装配')
+    args=parser.parse_args(argv)
+    root,out=args.source,args.output
+    if args.rd and root.is_file():
+        parser.error('--rd 需要包含 model.step 和 parts.json 的任务目录')
+    if not (root if root.is_file() else root/'model.step').is_file():
+        parser.error('缺少 STEP 文件')
+    out.mkdir(parents=True,exist_ok=False)
     if root.is_file():
         import tempfile,shutil
         with tempfile.TemporaryDirectory(dir=out.parent) as wd:
             shutil.copy(root,Path(wd)/'model.step')
             items=load(Path(wd),False)
-    else:items=load(root,'--rd' in sys.argv)
-    if '--nest' in sys.argv:nest(items,out)
+    else:items=load(root,args.rd)
+    if args.nest:nest(items,out)
     else:infer(items,out)
+
+if __name__=='__main__':
+    main()

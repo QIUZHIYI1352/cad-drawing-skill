@@ -8,12 +8,16 @@ def run(file,*args):
 def fc(root,n):
     exe=shutil.which('freecadcmd') or shutil.which('FreeCADCmd')
     if not exe:return '环境中未检测到 FreeCAD，采用解析回读和预览。'
+    # A batch reuses the work directory. Require a fresh result for this part.
+    report=root/'freecad.json'
+    report.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(dir=root.parent) as home,(root/'freecad.log').open('wb') as f:
-        subprocess.run([exe,str(HERE/'fc_check.py')],env={**os.environ,'HOME':home,
+        result=subprocess.run([exe,str(HERE/'fc_check.py')],env={**os.environ,'HOME':home,
              'CAD_CHECK_DIR':str(root),'EXPECTED_N':str(n)},stdout=f,stderr=subprocess.STDOUT,
              stdin=subprocess.DEVNULL,timeout=240)
     log=(root/'freecad.log').read_text(errors='replace')
-    data=read(root/'freecad.json')
+    demand(result.returncode==0 and report.is_file(),'FreeCAD 运行失败或未生成本次报告，详见 freecad.log')
+    data=read(report)
     demand(data['ok'] and data['DXF_shapes'] and data['STEP_solids']==n and 'Unsupported DXF features' not in log,'FreeCAD 读入异常 '+str(data))
     return f"FreeCAD 命令行复核 STEP 的 {n} 个实体和兼容 DXF 的 {data['DXF_shapes']} 个形状。"
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()

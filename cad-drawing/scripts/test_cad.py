@@ -78,6 +78,26 @@ class Gates(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_front(self.root/'model.step',doc,fy,rec)
 
+    def test_invisible_or_misplaced_entities(self):
+        def corrupt(doc,fault):
+            ms=doc.modelspace()
+            dim=ms.query('DIMENSION')[0]
+            if fault=='hole':ms.query('CIRCLE')[0].dxf.invisible=1
+            if fault=='plot':doc.layers.get('OUTLINE').dxf.plot=0
+            if fault=='center':ms.query('LINE[layer=="CENTER"]')[0].translate(0,1,0)
+            if fault=='override':dim.dxf.text='999'
+            if fault=='extra':ms.add_circle((0,0),3,dxfattribs={'layer':'HIDDEN'})
+            if fault=='dimtext':dim.get_geometry_block().query('MTEXT')[0].dxf.invisible=1
+        path=self.root/'drawing.dxf'
+        for fault in ['hole','plot','center','override','extra','dimtext']:
+            with self.subTest(fault=fault):
+                draw(self.p,self.t,1,14,None,path)
+                doc=ezdxf.readfile(path)
+                corrupt(doc,fault)
+                doc.saveas(path)
+                with self.assertRaises(ValueError):
+                    validate(self.root,self.p,self.t,1,cad.comparison([]))
+
     def test_corrupted_entities(self):
         for fault in ['open','duplicate','label','diameter','dim','style','overlap','outside']:
             with self.subTest(fault=fault):

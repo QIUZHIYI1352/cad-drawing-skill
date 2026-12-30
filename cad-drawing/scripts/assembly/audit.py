@@ -1,5 +1,5 @@
 """Read back actual mechanical drawing entities, including anonymous dimension blocks."""
-import ezdxf,math,json,csv,sys
+import ezdxf,math,json,csv,sys,os
 from pathlib import Path
 from itertools import combinations
 from collections import Counter,defaultdict
@@ -46,13 +46,18 @@ def attributes(e):
             e.text if e.dxftype()=='MTEXT' else '')
 def dim_entities(e):
     return [attributes(part) for part in disassemble.recursive_decompose(e.virtual_entities())]
+def check_dimension_visibility(e):
+    parts=list(e.virtual_entities())
+    require(parts and all(not p.dxf.invisible for p in parts),'尺寸块缺失或含不可见图元')
+    return [p.text for p in parts if p.dxftype()=='MTEXT']
+
 def structural(doc):
     a=doc.audit()
     require(not a.errors and not a.fixes and doc.units==4,'DXF audit')
     ms=doc.modelspace()
     for k,(c,l,w) in style['layers'].items():
         layer=doc.layers.get(k)
-        require((layer.dxf.color,layer.dxf.linetype,layer.dxf.lineweight)==(c,l,w) and layer.is_on() and not layer.is_frozen(),k)
+        require((layer.dxf.color,layer.dxf.linetype,layer.dxf.lineweight)==(c,l,w) and layer.is_on() and not layer.is_frozen() and layer.dxf.plot,k)
     rows=[];ids=[];dims=[];leaders={};bom={};balls=Counter();hatches=Counter();outlines=Counter();strokes=[]
     features=[];balloons=[];dots=[]
     for e in ms:
@@ -64,7 +69,7 @@ def structural(doc):
         if t=='DIMENSION':
             require(k in spec,k)
             dims.append(k);measured=e.get_measurement()/(3 if v=='detail' else 1)
-            displayed=[a.text for a in e.virtual_entities() if a.dxftype()=='MTEXT']
+            displayed=check_dimension_visibility(e)
             fmt={'a1':'125±0.03','a2':'168±0.04','in-d':'Ø25k6','out-d':'Ø50k6'}
             require(displayed==[fmt.get(k,f'{spec[k]:g}')],f'{k} {displayed}')
             err=abs(measured-spec[k]); require(err<=EPS,'尺寸错误 '+k)
@@ -126,6 +131,10 @@ def structural(doc):
     return rows,features,strokes,hatches
 def layout(doc,cache):
     font=cache/'NotoSansCJKsc-Regular.otf'
+    if not font.exists():
+        cache.mkdir(parents=True,exist_ok=True)
+        source=os.getenv("RD_FONT","/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
+        TTFont(source,fontNumber=2).save(font)
     cmap=TTFont(font).getBestCmap()
     fonts.font_manager.build([str(cache)])
     doc.styles.get('CN').dxf.font=font.name
@@ -174,6 +183,10 @@ def verify_compat(other,strokes,source):
     ms=other.modelspace()
     a=other.audit()
     require(not a.errors and not a.fixes and not ms.query('HATCH'),'兼容 DXF 错误')
+    for layer in {e.dxf.layer for e in ms}:
+        obj=other.layers.get(layer)
+        require(obj.is_on() and not obj.is_frozen() and obj.dxf.plot,'兼容图图层不可见或禁止打印 '+layer)
+    require(all(not e.dxf.invisible for e in ms),'兼容图存在隐藏实体')
     have=[edge(e.dxf.start,e.dxf.end) for e in ms.query('LINE[layer=="HATCH"]')]
     require(Counter(strokes)==Counter(have),'兼容图缺少或重复剖面线')
     def visible(doc):
