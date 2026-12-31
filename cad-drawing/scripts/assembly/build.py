@@ -27,10 +27,13 @@ def freecad(out):
     answers=[]
     for name in ['RD012-C.dxf','RD012-C-lines.dxf']:
         log=out/(name+'.log')
+        report=out/(name+'.json')
+        report.unlink(missing_ok=True)
         with tempfile.TemporaryDirectory(dir=out.parent) as home,log.open('wb') as f:
-            subprocess.run([exe,str(here/'fc.py')],env={**os.environ,'CAD_CHECK_DIR':str(out),'CAD_FILE':name,'HOME':home},
+            result=subprocess.run([exe,str(here/'fc.py')],env={**os.environ,'CAD_CHECK_DIR':str(out),'CAD_FILE':name,'HOME':home},
                 stdout=f,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,timeout=120)
-        info=json.loads((out/(name+'.json')).read_text())
+        require(result.returncode==0 and report.is_file(),'FreeCAD 运行失败或未生成本次报告 '+name)
+        info=json.loads(report.read_text())
         require(info.get('ok') and info['DXF_shapes']>0,'FreeCAD 导入失败 '+name)
         warning=log.read_text(errors='replace')
         if 'Unsupported DXF features' in warning:

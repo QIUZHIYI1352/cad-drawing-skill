@@ -11,11 +11,15 @@ def expand(out):
             if (a-b).magnitude<1e-6:continue
             ms.add_line(a,b,dxfattribs={'layer':'HATCH'})
             n+=1
-        assert n>0,h
+        if not n:
+            raise ValueError(f'剖面未生成有效线段 {h.dxf.handle}')
         ms.delete_entity(h)
         total+=n
     doc.saveas(out/'RD012-C-lines.dxf')
     again=ezdxf.readfile(out/'RD012-C-lines.dxf')
-    assert not again.audit().has_errors and len(again.modelspace().query('LINE[layer=="HATCH"]'))==total
+    audit=again.audit()
+    lines=again.modelspace().query('LINE[layer=="HATCH"]')
+    if audit.errors or audit.fixes or len(lines)!=total or again.modelspace().query('HATCH'):
+        raise ValueError('兼容 DXF 回读异常或剖面线数量不符')
     return total
 if __name__=='__main__':print(expand(Path(sys.argv[1])))

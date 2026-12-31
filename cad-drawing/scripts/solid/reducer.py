@@ -14,6 +14,7 @@ alpha=radians(P['pressure'])
 S=P['stages']
 D=P['shafts']
 A=[s['m']*sum(s['z'])/2 for s in S]
+from core import demand
 from mechanism import select,solve,lookup,keycode,key_shape,bearing_shapes,csvfile
 csvfile(out/'catalog.csv',[['种类','代号','参考','d 或 b','D 或 h','B 或 L','数量'],*select(P)])
 datums=solve(P)['datums']
@@ -45,21 +46,22 @@ def outlines(g):
 def holes(g):
     _,_,pc,r,_=g['web']
     return [(g['x']+pc*cos(i*pi/3+pi/6),pc*sin(i*pi/3+pi/6),r) for i in range(6)]
+
 def check():
     for g in G:
-        assert g['z']>=18 and g['rf']>g['shaft'] and tooth(g)[-1][1]>0
+        demand(g['z']>=18 and g['rf']>g['shaft'] and tooth(g)[-1][1]>0, '齿数、齿根或齿顶异常')
         if g['web']:
             rim,hub,pc,rad,w=g['web']
-            assert g['shaft']<hub<pc-rad<pc+rad<rim<g['rf'] and w<g['b']
-        assert L+14<g['x']-g['ra'] and g['x']+g['ra']<R-14 and g['ra']<min(-B-18,T-14)
-        assert abs(g['y'])+g['b']/2<I
+            demand(g['shaft']<hub<pc-rad<pc+rad<rim<g['rf'] and w<g['b'], '轮辐与轮缘尺寸异常')
+        demand(L+14<g['x']-g['ra'] and g['x']+g['ra']<R-14 and g['ra']<min(-B-18,T-14), '齿轮超出箱体径向范围')
+        demand(abs(g['y'])+g['b']/2<I, '齿轮超出箱体轴向范围')
     for i in [0,2]:
         a,b=G[i:i+2]
-        assert abs(b['x']-a['x']-b['r']-a['r'])<1e-8
-    assert G[1]['y']+G[1]['b']/2<G[2]['y']-G[2]['b']/2
+        demand(abs(b['x']-a['x']-b['r']-a['r'])<1e-8, '齿轮中心距不符')
+    demand(G[1]['y']+G[1]['b']/2<G[2]['y']-G[2]['b']/2, '两级齿轮轴向重叠')
     for j,g in enumerate(G):
         for x,d in zip(X,D):
-            assert x==g['x'] or abs(x-g['x'])>d/2+g['ra']
+            demand(x==g['x'] or abs(x-g['x'])>d/2+g['ra'], '齿轮与非配合轴干涉')
 check()
 import cadquery as cq
 V=cq.Vector

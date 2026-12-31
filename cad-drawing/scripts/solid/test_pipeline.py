@@ -4,6 +4,40 @@ from core import *
 from projection import cut, project
 
 class SolidTests(unittest.TestCase):
+    def test_fresh_freecad_report(self):
+        from unittest.mock import patch
+        from build import fc
+        with tempfile.TemporaryDirectory() as tmp, patch('build.shutil.which',return_value='freecadcmd'), \
+                patch('build.subprocess.run') as run:
+            root=Path(tmp)
+            report=root/'freecad.json'
+            good=dict(ok=True,DXF_shapes=10,STEP_solids=1)
+            write(report,good)
+            run.return_value.returncode=0
+            with self.assertRaisesRegex(ValueError,'本次报告'):fc(root,1)
+            def simulate(*args,**kwargs):
+                write(report,good)
+                return subprocess.CompletedProcess(args,code)
+            run.side_effect=simulate
+            code=1
+            with self.assertRaisesRegex(ValueError,'运行失败'):fc(root,1)
+            code=0
+            self.assertIn('10 个形状',fc(root,1))
+
+    def test_empty_hatching_blocked(self):
+        from unittest.mock import patch
+        from linework import expand
+        import ezdxf
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            doc=ezdxf.new('R2010')
+            hatch=doc.modelspace().add_hatch()
+            hatch.paths.add_polyline_path([(0,0),(10,0),(10,10),(0,10)],is_closed=True)
+            doc.saveas(root/'assembly.dxf')
+            with patch('linework.hatch_entity',return_value=[]):
+                with self.assertRaisesRegex(ValueError,'有效线段'):expand(root)
+            self.assertFalse((root/'assembly-lines.dxf').exists())
+
     def test_blocked_step(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)

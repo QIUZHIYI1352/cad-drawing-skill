@@ -5,7 +5,7 @@ from shapely import prepare
 from ezdxf import disassemble,bbox
 from ezdxf.render.hatching import hatch_entity
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'assembly'))
-from audit import layout,meta,verify_compat,edge,cross,point
+from audit import check_dimension_visibility,layout,meta,verify_compat,edge,cross,point
 from linework import expand
 def fingerprint(doc):
     rows=[]
@@ -28,8 +28,12 @@ def dimension_rows(doc,expected,s):
         demand(k not in found and k in expected,'重复或未知尺寸 '+k);found.add(k)
         value=e.get_measurement()/s;delta=abs(value-expected[k])
         demand(delta<=EPS,'尺寸有误 '+k)
-        display=[m.text for m in e.virtual_entities() if m.dxftype()=='MTEXT']
-        demand(len(display)==1 and abs(float(display[0].removeprefix('Ø'))-value)<=.000501,'标注显示值有误')
+        display=check_dimension_visibility(e)
+        prefix='Ø' if k in ('input-d','output-d') else ''
+        demand(e.dxf.text==prefix+'<>' and abs(e.override().get('dimlfac',1)-1/s)<1e-6,
+               '原生标注文字或比例不符 '+k)
+        demand(len(display)==1 and display[0].startswith(prefix) and
+               abs(float(display[0][len(prefix):])-value)<=.000501,'标注显示值有误 '+k)
         rows.append([view,k,expected[k],value,delta,display[0],'通过'])
     demand(found==set(expected),'漏标 '+str(set(expected)-found))
     return rows
@@ -38,7 +42,7 @@ def validate(d,views,style,expected,cache,sig,rd):
     ms=d.modelspace()
     for layer,(c,l,w) in style['layers'].items():
         obj=d.layers.get(layer)
-        demand((obj.dxf.color,obj.dxf.linetype,obj.dxf.lineweight)==(c,l,w) and obj.is_on() and not obj.is_frozen(),layer)
+        demand((obj.dxf.color,obj.dxf.linetype,obj.dxf.lineweight)==(c,l,w) and obj.is_on() and not obj.is_frozen() and obj.dxf.plot,layer)
     scale=style['scale']
     rows=dimension_rows(d,expected,scale)
     edges=set();leaders={};bubbles=[];numbers=[];dots=[]

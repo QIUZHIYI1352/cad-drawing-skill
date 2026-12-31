@@ -45,11 +45,10 @@ python cad-drawing/scripts/cad.py build cad-drawing/examples/flange.json --out r
 ### 从 STEP 推断装配
 
 ```bash
-mkdir -p runs
 python cad-drawing/scripts/solid/recognize.py cad-drawing/examples/fixture.step runs/nested --nest
 ```
 
-此例是单孔座、衬套与光轴，明确采用轴向居中和唯一配合链。复杂装配可去掉 `--nest` 查看候选特征，随后提供明确的约束。参见[空间装配](cad-drawing/references/verification.md)。
+脚本会创建缺失的父目录。输出目录已存在时会停止，以保留原结果。此例是单孔座、衬套与光轴，明确采用轴向居中和唯一配合链。复杂装配可去掉 `--nest` 查看候选特征，随后提供明确的约束。参见[空间装配](cad-drawing/references/verification.md)。
 
 ### 复算减速器
 
