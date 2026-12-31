@@ -1,0 +1,145 @@
+{
+  "name": "guide-fork",
+  "title": "带槽导向座",
+  "unit": "mm",
+  "params": {
+    "L": 160,
+    "W": 86,
+    "H": 40,
+    "T": 10,
+    "Slot": 50,
+    "Pitch": 120,
+    "Dia": 10
+  },
+  "labels": {
+    "L": "总长",
+    "W": "总宽",
+    "H": "总高",
+    "T": "底厚",
+    "Slot": "槽宽",
+    "Pitch": "孔距",
+    "Dia": "孔径"
+  },
+  "parts": [
+    {
+      "id": "Guide",
+      "features": [
+        {
+          "op": "add",
+          "shape": "box",
+          "at": [
+            "-L/2",
+            "-W/2",
+            0
+          ],
+          "size": [
+            "L",
+            "W",
+            "H"
+          ]
+        },
+        {
+          "op": "cut",
+          "shape": "box",
+          "at": [
+            "-L/2",
+            "-Slot/2",
+            "T"
+          ],
+          "size": [
+            "L",
+            "Slot",
+            "H-T"
+          ]
+        },
+        {
+          "op": "cut",
+          "shape": "cylinder",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            "Dia",
+            "T"
+          ],
+          "grid": [
+            2,
+            1,
+            "Pitch",
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "rules": [
+    [
+      "Slot",
+      "<",
+      "W"
+    ],
+    [
+      "T",
+      "<",
+      "H"
+    ],
+    [
+      "Dia",
+      "<",
+      "Slot"
+    ],
+    [
+      "Pitch+Dia",
+      "<",
+      "L"
+    ],
+    [
+      "Pitch",
+      ">",
+      "Dia"
+    ]
+  ],
+  "cuts": {
+    "x": 0,
+    "z": "T/2"
+  },
+  "dimensions": [
+    [
+      "side",
+      "h",
+      "-Slot/2",
+      "Slot/2",
+      "H",
+      ""
+    ],
+    [
+      "side",
+      "v",
+      0,
+      "T",
+      "-W/2",
+      ""
+    ],
+    [
+      "plan",
+      "h",
+      "-Pitch/2",
+      "Pitch/2",
+      0,
+      ""
+    ],
+    [
+      "plan",
+      "h",
+      "Pitch/2-Dia/2",
+      "Pitch/2+Dia/2",
+      0,
+      "Ø"
+    ]
+  ],
+  "defaults": [
+    "槽沿 X 通长，孔关于底面中心对称，两孔沿中心线贯穿底板。"
+  ]
+}

@@ -23,7 +23,7 @@ def edge(e):
     pts=[xy(v) for v in path(e)]
     return ['P',pts]
 def hlr(shapes,view,hidden=False):
-    normal,right=VIEWS[view]
+    normal,right=VIEWS[view] if view!='iso' else ((1,1,1),(-1,1,0))
     algo=HLRBRep_Algo()
     algo.Add(cq.Compound.makeCompound(shapes).wrapped)
     algo.Projector(HLRAlgo_Projector(gp_Ax2(gp_Pnt(),gp_Dir(*normal),gp_Dir(*right))))

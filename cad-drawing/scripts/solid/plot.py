@@ -1,5 +1,8 @@
 from pathlib import Path
 import sys
+import random
+# Reproduce ezdxf hatch-origin jitter when independently replotting.
+random.seed(12345)
 out=Path(sys.argv[1]).resolve()
 work=out.parent/"cache"
 work.mkdir(exist_ok=True)

@@ -36,3 +36,9 @@ RD-012 中的轮体、参数表、明细及标题栏同步重算，另从 DXF �
 | [tests/test_07_render/test_715_hatching.py](https://github.com/mozman/ezdxf/blob/master/tests/test_07_render/test_715_hatching.py#L174-L213) | `50d13df696f7c04ff58a6e65b70efe257e15a2ce` |
 | [pygears/involute_tooth.py](https://github.com/looooo/freecad.gears/blob/master/pygears/involute_tooth.py) | `1b9fa3e79c07dee5ecb7573a8a3f64e04bcf881a` |
 | [pygears/computation.py](https://github.com/looooo/freecad.gears/blob/master/pygears/computation.py) | `22b96a42059dcba20ef4394c869b3d935ca021a8` |
+
+## v1.7　需求解析与工具分工
+
+从 [原帖](https://x.com/LiuGuang710820/status/2137751240813736434) 找到 [Maiyulao CAD](https://github.com/daugf2527/maiyulao-cad)。阅读了 README、docs/agent_requirements.md、docs/drawing-edit-plan.md 和 docs/ENTITY_REPLAY.md。借鉴了自然语言由助手处理、几何动作由确定性工具执行、执行后重新检查实际结果的分工。实现独立编写，没有拷贝该项目源码或捆绑其安装包。
+
+这里将特征与约束存为 JSON。CLI 和 stdio MCP 共同调用 plan 与 run。每次改型新建任务，实体回读后再投影，图纸和专用 Skill 都写入校验记录。当前只比较本工具任务的参数和文件摘要，未实现对任意在用 DWG 的实体编辑。

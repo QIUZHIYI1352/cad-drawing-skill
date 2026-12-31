@@ -152,7 +152,7 @@ def layout_sheet(n,i,views,f,p,path):
             draft.draw_edges(dict(view,zones=[]),False,{n:1})
             for _,area,rings in view['zones']:
                 h=ms.add_hatch(dxfattribs=d.at('HATCH'))
-                h.set_pattern_fill('ANSI31',color=256,angle=T['hatch'][0]-45,scale=T['hatch'][1]/3.175)
+                h.set_pattern_fill('ANSI31',style=0,color=256,angle=T['hatch'][0]-45,scale=T['hatch'][1]/3.175)
                 for index,ring in enumerate(rings):
                     h.paths.add_polyline_path([d.pt(*a) for a in ring],is_closed=True,flags=int(index==0))
             if roundpart or k=='shaft':

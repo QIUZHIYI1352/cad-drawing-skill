@@ -1,0 +1,74 @@
+{
+  "name": "bushing",
+  "title": "轴套",
+  "unit": "mm",
+  "parts": [
+    {
+      "id": "Sleeve",
+      "features": [
+        {
+          "op": "add",
+          "shape": "cylinder",
+          "axis": "Y",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            "OD",
+            "L"
+          ]
+        },
+        {
+          "op": "cut",
+          "shape": "cylinder",
+          "axis": "Y",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            "ID",
+            "L"
+          ]
+        }
+      ]
+    }
+  ],
+  "dimensions": [
+    [
+      "front",
+      "h",
+      "-ID/2",
+      "ID/2",
+      0,
+      "Ø"
+    ]
+  ],
+  "rules": [
+    [
+      "ID",
+      "<",
+      "OD"
+    ]
+  ],
+  "cuts": {
+    "x": 0,
+    "z": 0
+  },
+  "defaults": [
+    "轴线沿 +Y，前端面 Y=0，内孔贯穿。"
+  ],
+  "labels": {
+    "OD": "外径",
+    "ID": "内径",
+    "L": "长度"
+  },
+  "params": {
+    "OD": 60,
+    "ID": 36,
+    "L": 70
+  }
+}

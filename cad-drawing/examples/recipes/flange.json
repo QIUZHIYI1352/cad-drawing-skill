@@ -1,0 +1,106 @@
+{
+  "name": "flange",
+  "title": "法兰",
+  "unit": "mm",
+  "parts": [
+    {
+      "id": "Flange",
+      "features": [
+        {
+          "op": "add",
+          "shape": "cylinder",
+          "axis": "Z",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            "OD",
+            "T"
+          ]
+        },
+        {
+          "op": "cut",
+          "shape": "cylinder",
+          "axis": "Z",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            "ID",
+            "T"
+          ]
+        },
+        {
+          "op": "cut",
+          "shape": "cylinder",
+          "axis": "Z",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            "D",
+            "T"
+          ],
+          "polar": [
+            "N",
+            "PCD",
+            "Angle"
+          ]
+        }
+      ]
+    }
+  ],
+  "dimensions": [
+    [
+      "plan",
+      "h",
+      "-ID/2",
+      "ID/2",
+      0,
+      "Ø"
+    ]
+  ],
+  "rules": [
+    [
+      "ID+D",
+      "<",
+      "PCD"
+    ],
+    [
+      "PCD+D",
+      "<",
+      "OD"
+    ]
+  ],
+  "cuts": {
+    "x": 0,
+    "z": "T/2"
+  },
+  "defaults": [
+    "孔阵在 XY 面均布，起始角由 +X 逆时针度量，所有孔贯穿。"
+  ],
+  "labels": {
+    "OD": "外径",
+    "ID": "中心孔直径",
+    "T": "厚度",
+    "PCD": "分度圆直径",
+    "N": "孔数",
+    "D": "螺栓孔径",
+    "Angle": "起始角度"
+  },
+  "params": {
+    "OD": 150,
+    "ID": 62,
+    "T": 18,
+    "PCD": 110,
+    "N": 6,
+    "D": 12,
+    "Angle": 0
+  }
+}

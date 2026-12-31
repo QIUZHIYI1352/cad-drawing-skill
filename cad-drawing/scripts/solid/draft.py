@@ -61,7 +61,7 @@ def draw_edges(v,rd,parts):
     for name,area,rings in v['zones']:
         h=ms.add_hatch(dxfattribs=d.at('HATCH'))
         angle,step=style['fill'][pattern(name,list(parts).index(name),rd)]
-        h.set_pattern_fill('ANSI31',color=256,angle=angle-45,scale=step/3.175)
+        h.set_pattern_fill('ANSI31',style=0,color=256,angle=angle-45,scale=step/3.175)
         for i,ring in enumerate(rings):
             pts=[d.pt(*p) for p in ring]
             if math.dist(pts[0],pts[-1])<1e-7:pts.pop()
@@ -139,7 +139,20 @@ def reducer_tables(root,parts,scale,stats):
 def tables(root,rd,parts,ext,scale,cuts):
     n=len(parts);stats=read(root/'interference.json')
     rev='STEP';name='三维装配投影图'
-    if rd:
+    if (root/'recipe.json').is_file():
+        spec=read(root/'recipe.json')
+        name=spec['title']
+        rev='CAD   /   1.7'
+        table(930,404,[72,59,59,59],14,[['实体','X 长度','Y 长度','Z 长度']]+
+           [[k[4:],*[f'{length(z):.3f}' for z in b]] for k,b in parts.items()])
+        text(712,389,'设计参数    /    mm、度或数量','heading',False)
+        entries=list(spec['params'].items())
+        cols=2 if len(entries)>9 else 1
+        for i in range(cols):
+            table(711+104*i,376,[60,40],11.4,[['参数','名义值']]+
+                  [[spec.get('labels',{}).get(k,k),format(v,'.8g')] for k,v in entries[9*i:9*i+9]])
+        notes=['1. 依据特征配方重建，采用第一角法。','2. 基准及坐标详见特征表 operations.csv。','3. 圆柱面与实体外形已回读检查。','4. 剖面填充按实际材料边界裁切。','5. 未注公差、材料及工艺待确定。']
+    elif rd:
         return reducer_tables(root,parts,scale,stats)
     else:
         table(930,404,[37,70,70,72],14,[['实体','X 长度','Y 长度','Z 长度']]+
@@ -160,7 +173,7 @@ def tables(root,rd,parts,ext,scale,cuts):
     for y,a,b in [(63,'第一角法','图幅   A0'),(42,'单位   mm','比例   '+scale),(21,'设计复核用','第 1 张    共 1 张')]:
         text(757,y,a);text(1113,y,b)
     text(933,55,name,'title')
-    text(933,36,'装  配  图','heading')
+    text(933,36,'零  件  图' if n==1 else '装  配  图','heading')
     text(933,21,rev)
 def rdmarks(view,parts,p,M):
     shafts=[parts['shaft'+str(i)] for i in [1,2,3]]
@@ -193,9 +206,9 @@ def rdmarks(view,parts,p,M):
         for i,(x,y) in enumerate(zip([a,b,b,c],[-32,-32,27,27]),1):
             g=parts['G'+str(i)]
             l,h=map(tidy,g[1])
-            left=i in (1,3)
-            q=tidy(g[0][0 if left else 1])
-            if left:dim('width'+str(i),q,l,q,h,(q-14,0),90)
+            left_gear=i in (1,3)
+            q=tidy(g[0][0 if left_gear else 1])
+            if left_gear:dim('width'+str(i),q,l,q,h,(q-14,0),90)
             else:
                 e=ms.add_linear_dim(base=d.pt(q+12,0),p1=d.pt(q,l),p2=d.pt(q,h),angle=90,
                      location=d.pt(q+8,(l+h)/2+7),dimstyle='RD',dxfattribs=d.at('DIM'))
@@ -230,14 +243,18 @@ def rdmarks(view,parts,p,M):
         dim('flange',-113,M['flange']/2,-113,-M['flange']/2,(-139,0),90)
         for rec in [(3,36,-163,171,-134),(7,148,15,188,62),(11,-23,112,-144,140),(18,106,29,162,100)]:
             leader(*rec)
-def draw(root,rd):
+def draw(root,rd,attempt=0):
     views=read(root/'views.json')
+    shift=[0,7,12,17][attempt]
     parts=views['parts']
+    generated=views.get('generated',{})
     ext=views['box']
     p=read(root/'parameters.json') if rd else None
     mx,my,mz=map(center,ext)
     X,Y,Z=[tuple(map(tidy,e)) for e in ext]
-    s=1 if rd else next((v for v in [10,5,2,1,.5,.2,.1,.05,.02,.01,.005,.002,.001] if
+    scales=[10,5,2,1,.5,.2,.1,.05,.02,.01,.005,.002,.001]
+    if 'generated' in views:scales=sorted(scales+[8,6,4,3,2.5,1.5,.25,.125],reverse=True)
+    s=1 if rd else next((v for v in scales if
          length(X)*v<=555 and length(Y)*v<=320 and length(Z)*v<=325),None)
     demand(s is not None,'装配超出可用图幅比例')
     if not rd:
@@ -250,9 +267,9 @@ def draw(root,rd):
             draw_edges(views[view],rd,parts)
             if rd:rdmarks(view,parts,p,views["actual"])
             else:
-                if view=='front':
+                if view=='front' or ('generated' in views and view in ('plan','side')):
                     centers={}
-                    for typ,*data in views['front']['edges']:
+                    for typ,*data in views[view]['edges']:
                         if typ=='C':
                             xy,r=data
                             u=tuple(map(tidy,xy))
@@ -270,31 +287,69 @@ def draw(root,rd):
                         dim(key,-hi,bb[2][1],-lo,bb[2][1],(0,Z[1]+16/s))
                     if axis==2 and view=='side':
                         dim(key,-bb[1][0],lo,-bb[1][0],hi,(-Y[0]+20/s,0),90)
+            if 'generated' in views:
+                if view=='plan':
+                    for x,y,r in generated.get('circles',[]):
+                        circle(x,y,r,'AXIS','pcd')
+                # Independent annotation lanes on the top and left sides.
+                stack=Counter()
+                for i,(which,axis,a,b,base,mark) in enumerate(views['generated']['dims']):
+                    if view!=which:continue
+                    stack[axis]+=1
+                    edge=(20+shift+14*(stack[axis]-1))/s
+                    lo=-Y[1] if view=='side' else X[0]
+                    hi=Y[1] if view=='plan' else Z[1]
+                    demand((b-a)*s>=10,'附加尺寸空间不足，需调整标注或比例')
+                    if axis=='h':
+                        dim('feature-'+str(i),a,base,b,base,(0,hi+edge),0,label=mark+'<>')
+                    else:
+                        dim('feature-'+str(i),base,a,base,b,(lo-edge,0),90,label=mark+'<>')
             if view=='front':
-                dim('overall-x',X[0],Z[0],X[1],Z[0],(0,Z[0]-(22 if rd else 20)/s))
-                dim('overall-z',X[1],Z[0],190 if rd else X[1],Z[1],(X[1]+32/s,0),90)
+                dim('overall-x',X[0],Z[0],X[1],Z[0],(0,Z[0]-(22 if rd else 20)/s),label='Ø<>' if generated.get('diameter')=='x' else '<>')
+                if generated.get('omit')!='z':
+                    dim('overall-z',X[1],Z[0],190 if rd else X[1],Z[1],(X[1]+32/s,0),90)
                 for x in [X[0]-(10 if rd else 13)/s,X[1]+14/s]:
                     z=views['z']
                     line(x,z+7/s,x,z-7/s,'CUT')
                     path([(x-1.6/s,z-3/s),(x,z-7/s),(x+1.6/s,z-3/s)],'CUT')
-                    text(x,z+15/s,'A')
+                    text(x,z+(15+shift)/s,'A')
             elif view=='plan':
-                dim('overall-y',268 if rd else X[1],Y[0],12.5 if rd else X[1],Y[1],(X[1]+35/s,0),90)
+                if generated.get('omit')!='y':
+                    dim('overall-y',268 if rd else X[1],Y[0],12.5 if rd else X[1],Y[1],(X[1]+35/s,0),90,
+                        label='Ø<>' if generated.get('diameter')=='y' else '<>')
                 x=views['x']
                 for y in ([145,-202] if rd else [Y[0]-14/s,Y[1]+14/s]):
                     u=x
                     line(u-11/s,y,u,y,'CUT')
                     path([(u-4/s,y+1.6/s),(u,y),(u-4/s,y-1.6/s)],'CUT')
-                    text(u-16/s,y,'B')
+                    text(u-(16+shift)/s,y,'B')
     text(45,811,'主视图','heading',False);text(720,811,'B－B    纵剖视图','heading',False)
     text(47,393,'A－A    水平剖视图','heading',False)
+    if views.get('iso'):
+        # Place the HLR axonometric below the component list, clear of dimensions.
+        cloud=[]
+        for typ,*args in views['iso']:
+            if typ=='L':cloud.extend(args)
+            elif typ=='P':cloud.extend(args[0])
+            else:
+                (a,b),r=args[:2]
+                cloud.extend([(a-r,b-r),(a+r,b+r)])
+        ux,uy=zip(*cloud)
+        top=404-14*(len(parts)+1)-18
+        size=min(198/(max(ux)-min(ux)),(top-120)/(max(uy)-min(uy)))
+        origin=(1050-(max(ux)+min(ux))*size/2,(120+top)/2-(max(uy)+min(uy))*size/2)
+        with space('iso',origin,size):
+            draw_edges(dict(edges=views['iso'],hidden=[],zones=[]),False,parts)
+        text(1050,99,'轴测参考    /    不按主图比例','heading')
     tables(root,rd,parts,ext,scale,(views['z'],views['x']))
     d.emit()
     doc.set_modelspace_vport(height=841,center=(594.5,420.5))
+    from projection_checks import remove_retraced_curves
+    dropped=remove_retraced_curves(ms)
     from verify import fingerprint
-    write(root/'profile.json',{'fingerprint':fingerprint(doc)})
+    write(root/'profile.json',{'fingerprint':fingerprint(doc),'retraced_removed':dropped})
     doc.saveas(root/'assembly.dxf')
     write(root/'template.json',style)
     csvfile(root/'bom.csv',[['序号','实体名称','组号','组名','X mm','Y mm','Z mm']]+
        [[i,n,group(n) if rd else i,GROUPS[group(n)-1][1] if rd else '实体',*[length(pair) for pair in b]] for i,(n,b) in enumerate(parts.items(),1)])
-if __name__=='__main__':draw(Path(sys.argv[1]),sys.argv[2]=='rd')
+if __name__=='__main__':draw(Path(sys.argv[1]),sys.argv[2]=='rd',int(sys.argv[3]) if len(sys.argv)>3 else 0)

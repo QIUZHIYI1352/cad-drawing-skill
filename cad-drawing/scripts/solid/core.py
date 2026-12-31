@@ -83,6 +83,7 @@ if __name__=='__main__':
 def additional(views,s):
     # At most one non-envelope component span per axis. Use the view with a free lane.
     ext=views['box'];parts=views['parts']
+    if 'generated' in views:return
     marked=set()
     for axis in (0,1,2):
         lengths=[(b[axis][1]-b[axis][0],n,b) for n,b in parts.items()]
@@ -99,7 +100,11 @@ def measurements(items,v,rd,scale):
     box=v['parts']
     dims={'overall-'+ax:size(pair) for ax,pair in zip('xyz',v['box'])}
     if not rd:
+        if 'omit' in v.get('generated',{}):
+            del dims['overall-'+v['generated']['omit']]
         dims.update({'span-'+str(axis):size for axis,n,b,size in additional(v,scale)})
+        for i,(_,_,a,b,_,_) in enumerate(v.get('generated',{}).get('dims',[])):
+            dims['feature-'+str(i)]=b-a
         return dims
     def circles(n):
         for e in items[n].Edges():
@@ -107,6 +112,7 @@ def measurements(items,v,rd,scale):
     xs=[center(box['shaft'+k][0]) for k in '123']
     mounts={(round(o[0],6),round(o[1],6)) for o,r in circles('foot') if abs(r-8.5)<EPS}
     demand(len(mounts)==4,'地脚孔数量错误')
+    v['mount_centers']=sorted(mounts)
     def span(seq):return max(seq)-min(seq)
     def keyslot(name,r):
         ys=[p[1] for p,rad in circles(name) if abs(rad-r)<EPS and abs(p[1])>120]

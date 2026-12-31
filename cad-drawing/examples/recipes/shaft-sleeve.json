@@ -1,0 +1,123 @@
+{
+  "name": "shaft-sleeve",
+  "title": "轴套装配",
+  "unit": "mm",
+  "parts": [
+    {
+      "id": "Shaft",
+      "features": [
+        {
+          "op": "add",
+          "shape": "cylinder",
+          "axis": "Y",
+          "at": [
+            0,
+            "-L/2",
+            0
+          ],
+          "size": [
+            "D",
+            "L"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Bushing",
+      "features": [
+        {
+          "op": "add",
+          "shape": "cylinder",
+          "axis": "Y",
+          "at": [
+            0,
+            "-B/2",
+            0
+          ],
+          "size": [
+            "OD",
+            "B"
+          ]
+        },
+        {
+          "op": "cut",
+          "shape": "cylinder",
+          "axis": "Y",
+          "at": [
+            0,
+            "-B/2",
+            0
+          ],
+          "size": [
+            "ID",
+            "B"
+          ]
+        }
+      ]
+    }
+  ],
+  "dimensions": [
+    [
+      "front",
+      "h",
+      "-D/2",
+      "D/2",
+      0,
+      "Ø"
+    ],
+    [
+      "side",
+      "h",
+      "-B/2",
+      "B/2",
+      "OD/2",
+      ""
+    ],
+    [
+      "side",
+      "v",
+      "-ID/2",
+      "ID/2",
+      "-B/2",
+      "Ø"
+    ]
+  ],
+  "rules": [
+    [
+      "D",
+      "<=",
+      "ID"
+    ],
+    [
+      "ID",
+      "<",
+      "OD"
+    ],
+    [
+      "B",
+      "<",
+      "L"
+    ]
+  ],
+  "cuts": {
+    "z": 0,
+    "x": 0
+  },
+  "defaults": [
+    "轴与衬套同轴，轴线沿 Y，轴向居中。仅检查标称间隙。"
+  ],
+  "labels": {
+    "D": "轴径",
+    "L": "轴长",
+    "OD": "套外径",
+    "ID": "套内径",
+    "B": "套长"
+  },
+  "params": {
+    "D": 30,
+    "L": 140,
+    "OD": 58,
+    "ID": 31,
+    "B": 70
+  }
+}

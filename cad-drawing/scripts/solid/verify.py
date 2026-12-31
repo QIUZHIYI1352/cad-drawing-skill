@@ -17,7 +17,7 @@ def fingerprint(doc):
         elif t=='CIRCLE':data=(point(a.center),round(a.radius,6))
         elif t=='DIMENSION':data=(a.text,point(a.defpoint),point(a.defpoint2),point(a.defpoint3))
         elif t=='TEXT':data=(a.text,point(a.align_point))
-        elif t=='HATCH':data=([list(map(point,p.vertices)) for p in e.paths],float(a.pattern_angle),float(a.pattern_scale))
+        elif t=='HATCH':data=([list(map(point,p.vertices)) for p in e.paths],int(a.hatch_style),float(a.pattern_angle),float(a.pattern_scale))
         else:raise ValueError(t)
         rows.append((t,a.layer,meta(e),data))
     return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
@@ -58,6 +58,8 @@ def validate(d,views,style,expected,cache,sig,rd):
         for i,j in itertools.combinations(leaders,2):
             demand(not cross(*leaders[i],*leaders[j]),'引线交叉 '+str((i,j)))
     demand(fingerprint(d)==sig,'与 STEP 投影输出记录不一致')
+    from projection_checks import projected_edges
+    projected_edges(ms,views,style,rd)
     labels=layout(d,cache)
     boxes=[box(*point(b.extmin),*point(b.extmax)) for b in (bbox.extents([e]) for e in disassemble.recursive_decompose(ms) if e.dxftype() in ('TEXT','MTEXT'))]
     for e in ms.query('LWPOLYLINE'):
@@ -70,7 +72,7 @@ def validate(d,views,style,expected,cache,sig,rd):
     hatches=ms.query('HATCH')
     demand(len(hatches)==len(expected_zones)>0,'剖面遗漏')
     for h,(view,name,area) in zip(hatches,expected_zones):
-        demand(meta(h)==(view,name) and all(p.is_closed for p in h.paths) and h.dxf.pattern_name=='ANSI31','剖面错配或开口')
+        demand(meta(h)==(view,name) and all(p.is_closed for p in h.paths) and h.dxf.pattern_name=='ANSI31' and h.dxf.hatch_style==0,'剖面错配或开口')
         rings=[[v[:2] for v in p.vertices] for p in h.paths]
         poly=Polygon(rings[0],rings[1:])
         actual=poly.area/scale**2
@@ -94,13 +96,21 @@ def audit(root,rd):
     expand(root)
     other=ezdxf.readfile(root/'assembly-lines.dxf')
     verify_compat(other,strokes,ezdxf.readfile(original))
+    from projection_checks import check_plot
+    check_plot(root)
     with pymupdf.open(root/'assembly.pdf') as f:
         p=f[0]
         demand(len(f)==1 and not p.get_fonts() and max(abs(a*25.4/72-b) for a,b in zip(p.rect[2:],style['sheet']))<.001,'PDF 字体或图幅错误')
         widths=sorted({round(g['width']*25.4/72,2) for g in p.get_drawings() if g.get('width')})
         demand({.18,.25,.5,.7}<=set(widths),'PDF 线宽缺失')
-        for name,(a,b,c,e) in dict(front=(25,411,693,831),plan=(25,10,693,411),side=(696,410,1178,830)).items():
-            p.get_pixmap(matrix=pymupdf.Matrix(1.1,1.1),clip=pymupdf.Rect(a,841-e,c,841-b)*pymupdf.Matrix(72/25.4,72/25.4)).save(root/(name+'.png'))
+        regions = (dict(front=(25.55,412.55,685,829),plan=(25.55,11,685,412.55),side=(702,407,1160,829))
+                   if rd else dict(front=(25,411,693,831),plan=(25,10,693,411),side=(696,410,1178,830)))
+        for name,(a,b,c,e) in regions.items():
+            clip=pymupdf.Rect(a,841-e,c,841-b)*pymupdf.Matrix(72/25.4,72/25.4)
+            with pymupdf.open() as padded:
+                page=padded.new_page(width=clip.width+60,height=clip.height+60)
+                page.show_pdf_page(pymupdf.Rect(30,30,clip.width+30,clip.height+30),f,0,clip=clip)
+                page.get_pixmap(matrix=pymupdf.Matrix(1.1,1.1)).save(root/(name+'.png'))
     csvfile(root/'dimensions.csv',[['视图','名称','STEP mm','DXF mm','偏差 mm','显示值','判定'],*rows])
     csvfile(root/'sections.csv',[['视图','零件','切面 mm²','填充 mm²','差值 mm²','裁切线'],*areas])
     csvfile(root/'layers.csv',[['名称','ACI','线型','线宽 mm']]+[[k,c,l,w/100] for k,(c,l,w) in style['layers'].items()])

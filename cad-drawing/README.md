@@ -1,6 +1,20 @@
-# CAD 参数化绘图与验收　v1.6
+# CAD 参数化绘图与验收　v1.7.1
 
-适用于支持 SKILL.md、能运行 Python 并查看本地图片的 Agent。内置同心通孔法兰、居中矩形孔板。每次生成带图框和标题栏的 DXF 及 PNG，可选 STEP、STL 和矢量 PDF。报告、说明和门禁使用中文，单件图面采用英文。
+适用于支持 SKILL.md、能运行 Python 并查看本地图片的 Agent。安装依赖后，从当前技能目录运行。
+
+[验收范围和回归测试](references/audit.md) · 全量复测运行 `python scripts/run_tests.py`。
+
+## v1.7　通用 CAD 助手
+
+```bash
+python -m pip install -r requirements.txt
+python scripts/assistant.py '矩形孔板 180×110×12，4列3行，列距44，行距35，孔径12' --out runs/plate
+python scripts/assistant.py --spec examples/recipes/guide-fork.json --out runs/guide
+```
+
+先检查 pending/sheet.png、report.md、剖面与尺寸表，再执行签注。通过后在 delivery 找到 STEP、两版 DXF、PDF、PNG、校核证据和专用 Skill。七类内置中文语法之外，宿主助手可按几何特征组合新配方。需要跨项目复用时解压生成的专用包，安装依赖并修改参数。[使用说明、CSV 与本地 MCP](references/assistant.md)
+
+原有 A3 法兰和孔板入口支持可选 STL、STEP 及矢量 PDF。以下版本说明均针对各自入口。
 
 ## v1.6　STEP 特征、装配推断、变形干涉、零件审阅图与实体有限元
 

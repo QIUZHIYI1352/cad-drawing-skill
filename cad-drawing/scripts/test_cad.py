@@ -49,6 +49,13 @@ class Gates(unittest.TestCase):
         with self.assertRaises(ValueError):
             cad.release(job,'blocked test no delivery')
 
+    def test_negative_review(self):
+        job=self.build({})
+        self.assertEqual(cad.read(job/'gate.json')['state'],'REVIEW')
+        with self.assertRaisesRegex(ValueError,'签注'):
+            cad.release(job,'复核不通过，本图缺少孔径与孔距，禁止交付')
+        self.assertFalse((job/'delivery').exists())
+
     def test_retry_and_changed_file(self):
         job=self.build({'width':320})
         self.assertEqual(cad.read(job/'gate.json')['state'],'REVIEW')

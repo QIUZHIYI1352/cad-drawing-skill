@@ -20,13 +20,20 @@ def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def build(args):
     job=args.job.resolve()
     job.mkdir(parents=True,exist_ok=False)
-    rd=not args.step
+    custom=getattr(args,'recipe',None)
+    rd=not (args.step or custom)
     fixes=[]
     with tempfile.TemporaryDirectory(dir=job) as work:
         root=Path(work)
         try:
             fit=None
-            if rd:
+            if custom:
+                from compose import construct,compare,round_envelope
+                demand(not any([args.mates,args.teeth,args.render,args.load_case,args.engineering,args.x is not None,args.z is not None]),'参数配方不能混用装配命令')
+                spec=read(custom)
+                refs,recipe=construct(spec,root)
+                args.x,args.z=[recipe['cuts'].get(k) for k in ('x','z')]
+            elif rd:
                 demand(not args.mates,"--mates 适用于外部 STEP")
                 demand(args.x is None and args.z is None,'内置装配的切面固定，改切面请使用 --step')
                 from mechanism import ASSETS
@@ -48,6 +55,13 @@ def build(args):
             stats=clash(items,root)
             print('interference',stats,flush=True)
             views=project(items,root,rd,args.z,args.x)
+            if custom:
+                samples=compare(items,refs,root,recipe)
+                from projection import hlr
+                if len(items)<=8:views['iso']=hlr(list(items.values()),'iso')
+                views['generated']=dict(title=spec['title'],params=spec['params'],dims=recipe['dimensions'],
+                    circles=[c[:3] for c in recipe['circles']],**round_envelope(recipe,views['box']))
+                write(root/'views.json',views)
             if rd:
                 from model_checks import check_model
                 check_model(root,items,views)
@@ -62,14 +76,25 @@ def build(args):
                 from load_report import report
                 report(root)
             else:
-                write(root/'parameters.json',dict(name=args.step.name,unit='mm',box=views['box'],
+                write(root/'parameters.json',dict(name=spec['title'] if custom else args.step.name,unit='mm',box=views['box'],
                         cut_x=views['x'],cut_z=views['z'],sha256=sha(root/'model.step')))
             from verify import audit
             from tests_solid import negative
-            run('draft.py',root,'rd' if rd else 'external')
-            run('plot.py',root)
-            checks=audit(root,rd)
+            for attempt in range(4):
+                run('draft.py',root,'rd' if rd else 'external',attempt)
+                run('plot.py',root)
+                try:
+                    checks=audit(root,rd)
+                    break
+                except ValueError as problem:
+                    if not custom or not str(problem).startswith(('[(', '越界','投影曲线压字','剖面压字')):
+                        raise
+                    fixes.append(dict(attempt=attempt,reason=str(problem)[:200],
+                                      action='移动剖切符号和尺寸线' if attempt<3 else '阻断'))
+                    write(root/'repairs.json',fixes)
+                    if attempt==3:raise
             failures=negative(root,rd)
+            if custom:checks['feature_checks']=samples
             if rd:
                 from mechanism import check_layout
                 import ezdxf
@@ -94,15 +119,25 @@ def build(args):
             params=read(root/'parameters.json')
             style=read(root/'template.json')
             csvfile(root/'parameters.csv',[['参数','值']]+list(params.items()))
-            csvfile(root/'requirements.csv',[['项目','采用值','来源'],['模型',params.get('revision',params.get('name')),'RD-012 示例' if rd else '输入 STEP'],
+            csvfile(root/'requirements.csv',[['项目','采用值','来源'],['模型',params.get('revision',params.get('name')),'RD-012 示例' if rd else ('参数配方' if custom else '输入 STEP')],
                   ['单位','mm','STEP 归一化'],['原点','STEP 世界坐标系','输入模型'],['图幅与投影','A0 第一角法','模板 '+style['version']],
                   ['A-A Z',views['z'],'箱体结合面' if rd else '自动中面' if args.z is None else '指定值'],
                   ['B-B X',views['x'],'输出轴中心' if rd else '自动中面' if args.x is None else '指定值']])
-            if rd:fixes=['改用可解的轴系基准与标准件尺寸库','标题栏、明细表和运动检查整合到 A0 图纸','STEP 体积核验采用自适应积分','地脚孔上方的凸缘增加安装避让槽','调整尺寸位置和相邻引线，避开文字']
+            if custom:
+                csvfile(root/'parameters.csv',[['参数','值','说明']]+[[k,v,'recipe.json'] for k,v in spec['params'].items()])
+                with (root/'requirements.csv').open('a',encoding='utf-8',newline='') as fh:
+                    csv.writer(fh).writerows([['建模约定',d] for d in spec.get('defaults',[])])
+            dropped=read(root/'profile.json')['retraced_removed']
+            if dropped:
+                fixes.append(dict(action='删除与完整投影曲线重合的子曲线',count=dropped))
+            checks['plot_verified']=True
             write(root/'repairs.json',fixes)
             model_note=('RD-012 标准直齿演示。纵剖时轴、键、滚动体及部分紧固件保留外观，结合面不填充。主视隐线仅保留地脚孔。螺纹、轴承滚道、密封与齿根过渡简化，未建保持架、润滑系统细节和制造公差。' if rd else
                        '通用 STEP 模式。按几何切面显示所有被剖实体。未推断零件功能、配合和紧固件剖切例外。标注为整体外形和选定实体的投影跨度。')
             detail=''
+            if custom:
+                model_note=spec['title']+'。配方和建模约定见 recipe.json，特征序号及坐标见 operations.csv。'
+                detail=f"共 {samples} 项源几何与 STEP 回读比较，含实体外形、体积及适用的圆柱面。尺寸详见 geometry-checks.csv。图面仅覆盖外形与指定尺寸。未核定加工公差、材料及工艺。"
             if fit:
                 detail=f"原始模型见 unplaced.step。按 mates-input.json 约束定位后再验证。空间刚体求解共 {fit['dof']} 个自由度，局部雅可比矩阵秩 {fit['rank']}，最大加权残差 {fit['max_weighted_error']:.3g}。见 poses.json。" 
             if rd:
@@ -138,7 +173,7 @@ def build(args):
             write(job/'gate.json',dict(state='REVIEW',files=files))
             print('REVIEW',job/'pending')
         except Exception as e:
-            for k in ['sweep.json','load-checks.csv','strength.json','load-case.json','poses.json','interference.json','intersection.csv','freecad.json','freecad.log','render.log']:
+            for k in ['repairs.json','sweep.json','load-checks.csv','strength.json','load-case.json','poses.json','interference.json','intersection.csv','freecad.json','freecad.log','render.log']:
                 if (root/k).exists():shutil.copyfile(root/k,job/k)
             write(job/'gate.json',dict(state='BLOCKED',reason=str(e)))
             raise
@@ -147,6 +182,7 @@ if __name__=='__main__':
     parser.add_argument('job',type=Path)
     src=parser.add_mutually_exclusive_group(required=True)
     src.add_argument('--step',type=Path)
+    src.add_argument('--recipe',type=Path)
     src.add_argument('--reducer',action='store_true')
     parser.add_argument('--teeth',type=int,nargs=4)
     parser.add_argument('--mates',type=Path)
