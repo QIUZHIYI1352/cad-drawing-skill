@@ -1,4 +1,13 @@
-# GitHub 源码研读与 v1.2 改动
+# GitHub 项目研读记录
+
+## v1.7.1　让读者可以复现第一张图
+
+- [CadQuery 快速入门](https://cadquery.readthedocs.io/en/latest/quickstart.html)和 [build123d](https://github.com/build123d/build123d) 把建模步骤和可见结果放在一起。本项目用三份自带配方的 STEP 投影制作示例图，读者可对照尺寸和模型。三张图的缩放比例各自独立。
+- [Anthropic Skills](https://github.com/anthropics/skills) 将任务入口和详细参考资料分开。[Vercel Skills](https://github.com/vercel-labs/skills) 展示了如何从一条命令进入使用流程。这里将入口选择表放入 [SKILL.md](../SKILL.md)，[快速上手](../README.md) 用法兰说明预检、出图、复核与复用，再用两行 CSV 演示改型。
+
+以上为文档组织方式的参考。示例配方、插图与验收数据均来自本项目。
+
+## v1.2　源码研读与改动
 
 本次查看了下方四个项目的源码，其中 CadQuery、ezdxf 还查看了相应测试。以下仅记录参考方法和本地实现范围。没有把上游源码打包，也没有据此宣称实现了完整 TechDraw 或齿轮设计功能。
 

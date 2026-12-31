@@ -1,119 +1,97 @@
-# CAD 参数化绘图与验收　v1.7.1
+# CAD Drawing Skill
 
-适用于支持 SKILL.md、能运行 Python 并查看本地图片的 Agent。安装依赖后，从当前技能目录运行。
+用中文描述零件或装配，生成 **STEP 模型、带剖面和标注的工程图、尺寸对照表**。复核通过后，把设计保存为专用 Skill。下次改尺寸就能重新出图。
 
-[验收范围和回归测试](references/audit.md) · 全量复测运行 `python scripts/run_tests.py`。
+[安装](#安装) · [第一张图](#直接运行) · [批量改型](#批量改型) · [验收规则](references/audit.md) · [Agent 入口](SKILL.md)
 
-## v1.7　通用 CAD 助手
+![由三份示例 STEP 投影生成的法兰、双支座导轴总成与 L 形支架，独立比例](references/showcase.svg)
 
-```bash
-python -m pip install -r requirements.txt
-python scripts/assistant.py '矩形孔板 180×110×12，4列3行，列距44，行距35，孔径12' --out runs/plate
-python scripts/assistant.py --spec examples/recipes/guide-fork.json --out runs/guide
-```
+| 想画什么 | 可修改的示例 | 读图时看哪里 |
+| --- | --- | --- |
+| 法兰 | [6 × Ø12，分布圆 Ø110](examples/recipes/flange.json) | 孔阵起始角、中心孔、剖面留白 |
+| 双支座导轴总成 | [轴径 38，支座间距 144](examples/recipes/twin-support.json) | 轴线、接触面、零件间干涉 |
+| L 形支架 | [120 × 90 × 80](examples/recipes/angle-bracket.json) | 底孔间距、立孔高度、板厚 |
 
-先检查 pending/sheet.png、report.md、剖面与尺寸表，再执行签注。通过后在 delivery 找到 STEP、两版 DXF、PDF、PNG、校核证据和专用 Skill。七类内置中文语法之外，宿主助手可按几何特征组合新配方。需要跨项目复用时解压生成的专用包，安装依赖并修改参数。[使用说明、CSV 与本地 MCP](references/assistant.md)
+在已安装 Skill 的 Agent 中，可以直接说
 
-原有 A3 法兰和孔板入口支持可选 STL、STEP 及矢量 PDF。以下版本说明均针对各自入口。
+> 用 $cad-drawing 画一个法兰。外径 150，中心孔 62，厚 18，分布圆 110，均布 6 个直径 12 的通孔，起始角 0°，尺寸单位 mm。先核对孔位和剖面，再给我工程图和可复用的法兰 Skill。
 
-## v1.6　STEP 特征、装配推断、变形干涉、零件审阅图与实体有限元
-
-见 [执行方法、模板范围与复核要求](references/review.md)。示例命令从当前目录运行，输出路径不能预先存在。
-
-```bash
-python scripts/solid/test_review.py
-python scripts/solid/recognize.py examples/fixture.step runs/nested --nest
-python scripts/solid/review.py runs/G1 --base base-F1
-```
-
-第三条命令读取配套工程包中的 base-F1 目录。也可指定自己的已签注 RD-012 F1 基础任务。输出 25 页 A2 工艺审阅图册、单件 STEP 与 DXF、两级带偏差齿廓复核、扩张包络复核和三个零件的双网格计算。此流程仅用于方案审阅。通用 STEP 使用 recognize.py 分析候选几何，复杂装配仍需指定约束。
-
-## v1.5　六自由度装配、回转干涉、强度与轴承寿命
-
-```bash
-python scripts/solid/tests_design.py
-python scripts/solid/build.py runs/F1 --reducer
-python scripts/solid/build.py runs/fixture --step examples/fixture.step --mates examples/fixture.json
-```
-
-使用前先安装依赖和字体。[空间装配和工程计算](references/verification.md) 说明约束输入、工况参数、建模假设、检查与离线对比页。通用入口可用有向同轴、点、面及方向约束定位刚体。RD-012 F 系列另附三页 analysis.pdf、19 项工况校核及回转包络分组证据。示例不替代制造审签。
-
-## v1.4　减速器运动与装配复核
-
-```bash
-python scripts/solid/test_mechanism.py
-python scripts/solid/build.py runs/kinematics --reducer
-```
-
-E 系列在三维出图基础上提供可交互的 motion.html、装配定位检查、极值尺寸链、标准件选型表和参考国标样式的 A0 标题栏与明细表。运行前先安装依赖及 Noto Sans CJK 简体中文字体。参数、限制及放行流程见 [工程复核](references/engineering.md)。外部 STEP 仍走通用投影与静态干涉流程。
-
-## v1.3　从完整 STEP 装配出图
-
-新增 [三维装配执行规则](references/solid.md)。安装依赖后，可直接用自带的 STEP 或内置参数模型测试。默认执行静态干涉检查、主视消隐、两个真实剖切、原生标注、双版 DXF、PDF、PNG 及回读校核。
-
-```bash
-python scripts/solid/test_pipeline.py
-python scripts/solid/build.py runs/sample --step examples/bearing-block.step
-python scripts/solid/build.py runs/assembly --reducer
-```
-
-内置减速器可追加 --render 输出开盖图，需另装 Blender。通用 STEP 可用 --x 和 --z 指定切面，自动标注覆盖外形及部分实体跨度。通用入口不会自动推断设计配合和紧固件剖切例外。通用入口仅做静态干涉检查，不验证运动全周期或强度。构建只进入 REVIEW，查看预览和报告后按执行规则放行。
-
-## v1.2 的变化
-
-- 法兰与孔板生成 STEP 时，增加独立消隐投影检查，逐条对照 DXF 前视图的通孔隐藏线。
-- 减速器开放同箱体三组齿数变型，修正定位销孔位数量，新增剖面逐行检查和图表核对。每套装配图自动执行 17 项故障注入。
-- [GitHub 研读记录](references/github-learning.md) 列出参考源码、适用范围和测试入口。
-
-## 中文装配图
-
-RD-012 C 系列提供 A0 展开式二级减速器装配图、主视局部剖、A－A 水平全剖、B－B 输出轴纵剖、C 处放大、明细和配合表。使用说明、字体要求和执行边界见 [装配图执行规则](references/assembly.md)。
-
-```bash
-python scripts/assembly/test_train.py
-python scripts/assembly/build.py runs/C1
-python scripts/assembly/build.py runs/C2 --teeth 25 75 24 72
-python scripts/assembly/build.py runs/C3 --teeth 25 75 27 69
-```
-
-默认 C1 为 20、80、24、72 齿，传动比 12。C2、C3 总传动比分别为 9 和 23/3。每个目录是独立任务。请查看生成目录下的 pending/sheet.png 和四个局部 PNG，再按说明复核放行。需要 FreeCAD 查看剖面时打开 RD012-C-lines.dxf。已装过旧版 的用户先备份自定义内容，再用完整目录更新。
+命令行内置法兰、矩形孔板、长圆孔板、L 形支架、轴套、阶梯轴和轴套装配七类中文语法。其他结构由 Agent 拆成[参数和几何特征](references/assistant.md)。必要尺寸缺失时先列出缺项。无法建模或核验的要求会阻断交付。
 
 ## 安装
 
-1. 解压后保留完整的 cad-drawing 目录结构。使用 Codex 时可将它放到项目的 `.agents/skills/cad-drawing/` 或个人的 `~/.agents/skills/cad-drawing/`，确认目录下直接包含 SKILL.md。重新打开会话使其被发现。其他客户端按其技能目录约定放置。
-2. 准备 Python 3.12、DejaVu Sans 字体及可写工作目录。以下命令在 cad-drawing 目录运行。需要在该虚拟环境中运行 Agent 的绘图命令，或将命令中的 python 换成虚拟环境的解释器绝对路径。
+使用 Codex 时，把完整的 `cad-drawing/` 放进项目的 `.agents/skills/` 或个人的 `~/.agents/skills/`。确认 `cad-drawing/SKILL.md` 可以直接访问，重新打开会话。只使用命令行时也可以直接进入本目录。
+
+建议 Python 3.12。Linux 需要 DejaVu Sans、Noto Sans CJK SC 和 libGLU。可选安装 FreeCAD，并让 `freecadcmd` 在命令行可用。以下命令均从含有本文件的目录运行。
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python scripts/test_cad.py
 ```
 
-Windows PowerShell 可使用 `.venv\Scripts\python.exe` 直接运行 pip 和绘图脚本。已实测环境为 Linux、Python 3.12、ezdxf 1.4.5、CadQuery 2.7.0 和 FreeCAD 1.0.0。FreeCAD 为可选的第二道导入验证，需单独安装并使 freecadcmd 可执行。未安装时日志会注明。测试包含预期的 BLOCKED 输出，以末尾 unittest 的 OK 和退出码为准。
-
-## 调用示例
-
-> 用 $cad-drawing 画一件 FL-120 法兰。外径 120，厚 14，中心通孔直径 46，在直径 90 的节圆上均布 8 个直径 10 的通孔，起始角 22.5°。单位 mm，公差 +/-0.10 mm，备注 REMOVE BURRS。请给 DXF、STEP、STL、PDF、PNG 和验收报告。
-
-> 用 $cad-drawing 批量生成 PL-180 和 PL-200 两块矩形孔板。两块板宽分别为 180 和 200，均高 110、厚 12。居中 4 列 3 行，横向间距 44，纵向间距 35，通孔直径 12。单位 mm，公差 ISO 2768-m，备注 BREAK SHARP EDGES。生成 DXF 和 PNG，逐件复核。
+Windows PowerShell 可直接用 `.venv\Scripts\python.exe` 替换下文的 `python`。使用 Agent 时也要指定装好依赖的解释器。
 
 ## 直接运行
 
-```bash
-python scripts/cad.py build examples/flange.json examples/plate.json --out runs/v1
-```
-
-生成后打开 `runs/v1/flange/pending/preview.png` 和 report.md，逐项对照原始输入。对孔板做同样检查。没有复核前请勿分发 pending 文件。实际查看后再执行如下命令，替换引号内的文字。每个变型单独执行。
+先让程序列出七个参数。核对结果为 `READY` 后运行第二条命令。每次使用新的输出路径。
 
 ```bash
-python scripts/cad.py release runs/v1/flange --review "填写实际核对的尺寸、孔位、文字和图框观察结果"
+python scripts/assistant.py '法兰，外径150，中心孔62，厚18，分布圆110，均布6个直径12的通孔，起始角0°' --plan
+python scripts/assistant.py '法兰，外径150，中心孔62，厚18，分布圆110，均布6个直径12的通孔，起始角0°' --out runs/flange
 ```
 
-复核失败用 `reject` 配合 `--reason` 写明问题。已发布文件在各自的 delivery 目录，清单为 manifest.json。build 成功只表示待复核，release 成功才表示放行。失败返回码为 2。为避免混入旧图，同名任务目录禁止覆盖。再次改型请更换输出目录。
+打开 `runs/flange/pending/sheet.png` 和局部视图。应看到 6 个相隔 60° 的通孔，首孔中心位于模型坐标 (55, 0) mm。核对 `dimensions.csv` 中的 Ø150、18、Ø62、Ø12、Ø110，再对照 `sections.csv` 和 `report.md` 检查剖面及填充。孔数和角度须另查模型与图面。
 
-故障演示可以运行 `python scripts/cad.py build examples/blocked.json --out runs/negative`。孔距外边界为 −2 mm，预期阻断，无 CAD 文件。参数和业务前置错误直接阻断。生成或排版失败时先初试，再做最多三轮修复，若仍失败则不发布。
+| 任务状态 | 下一步 |
+| --- | --- |
+| `BLOCKED` | 查明缺项、冲突或校验失败的原因，保留日志。 |
+| `REVIEW` | 已生成待审文件。对照原始需求逐张读图。发现错漏就驳回。 |
+| `PASS` | 核对 `delivery/manifest.json` 后分享本次 `delivery/`。其中含模型、两版 DXF、PDF、PNG、验收证据和 `cad-flange.zip`。 |
 
-## 范围
+<details>
+<summary>如何记录复核结论</summary>
 
-[参数契约](references/parameters.md) 列出全部字段和默认值。[验收与扩展](references/acceptance.md) 说明实际校核项、阈值与扩展办法。当前不含 DWG、任意复杂零件自动建模或任意中文排版。自动脚本不操作 GUI。没有实际 GUI 记录时，必须声明“未做GUI打开验证”。样例的尺寸、公差与技术要求仅作演示。
+按[验收清单](references/audit.md)检查。将真实观察写入环境变量 REVIEW_NOTE，或把发现的问题写入 OBSERVED_PROBLEM。根据结论只执行其中一条。
+
+```bash
+python scripts/cad.py release runs/flange --review "$REVIEW_NOTE"
+python scripts/cad.py reject runs/flange --reason "$OBSERVED_PROBLEM"
+```
+
+A3 流程的路径形如 `runs/demo/flange`，预览名为 `pending/preview.png`。批处理对每个子目录单独复核。复核失败后保留原任务，更正并另建目录。工程包可能含原始需求，外发前核对内容。
+
+</details>
+
+## 批量改型
+
+同一份[带槽导向座配方](examples/recipes/guide-fork.json)，换一张 [CSV 表](examples/recipes/variants.csv)就能出两款。未列出的尺寸沿用配方。
+
+| 任务 | 总长 L | 槽宽 Slot | 孔距 Pitch |
+| --- | ---: | ---: | ---: |
+| narrow | 150 | 46 | 110 |
+| wide | 200 | 58 | 156 |
+
+```bash
+python scripts/assistant.py --spec examples/recipes/guide-fork.json --batch examples/recipes/variants.csv --out runs/series
+```
+
+分别打开 `runs/series/narrow` 和 `runs/series/wide` 复核。任一款放行后，解压其 `cad-guide-fork.zip`，在解压后的专用 Skill 目录安装依赖，即可保留结构、重算尺寸。
+
+```bash
+python scripts/assistant.py --set L=190 --set Slot=54 --set Pitch=146 --out runs/next
+```
+
+## 已有 STEP 或需要装配图
+
+| 任务 | 从本目录运行 |
+| --- | --- |
+| [STEP 投影、剖切与静态干涉](references/solid.md) | `python scripts/solid/build.py runs/sample --step examples/bearing-block.step` |
+| [展开式二级减速器示例](references/engineering.md) | `python scripts/solid/build.py runs/rd012 --reducer` |
+| [指定装配约束](references/verification.md) | `python scripts/solid/build.py runs/fixture --step examples/fixture.step --mates examples/fixture.json` |
+| [A3 法兰与孔板，可选 STL](references/parameters.md) | `python scripts/cad.py build examples/flange.json examples/plate.json --out runs/demo` |
+| [运行回归测试](references/audit.md) | `python scripts/run_tests.py` |
+
+**适用范围**　通用配方采用 A0 第一角法，A3 单件采用第三角法。默认长度 mm、角度 °。外部 STEP 的几何投影和干涉检查无法确定全部设计配合。减速器的载荷、运动及有限元示例有专门的输入条件。当前输出用于设计复核，制造前仍需审签。暂不支持 DWG。命令行回读与 GUI 打开验证分别记录。
+
+**v1.7.1** · [配方与本地 MCP](references/assistant.md) · [零件审阅及有限元](references/review.md) · [历版命令](references/versions.md) · [项目研读记录](references/github-learning.md)
