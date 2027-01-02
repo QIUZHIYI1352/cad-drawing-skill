@@ -142,7 +142,7 @@ def tables(root,rd,parts,ext,scale,cuts):
     if (root/'recipe.json').is_file():
         spec=read(root/'recipe.json')
         name=spec['title']
-        rev='CAD   /   1.7'
+        rev='CAD   /   '+read(Path(__file__).resolve().parents[2]/'assets/version.json')['version']
         table(930,404,[72,59,59,59],14,[['实体','X 长度','Y 长度','Z 长度']]+
            [[k[4:],*[f'{length(z):.3f}' for z in b]] for k,b in parts.items()])
         text(712,389,'设计参数    /    mm、度或数量','heading',False)

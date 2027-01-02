@@ -16,7 +16,7 @@
 
 > 用 $cad-drawing 画一个法兰。外径 150，中心孔 62，厚 18，分布圆 110，均布 6 个直径 12 的通孔，起始角 0°，尺寸单位 mm。先核对孔位和剖面，再给我工程图和可复用的法兰 Skill。
 
-命令行内置法兰、矩形孔板、长圆孔板、L 形支架、轴套、阶梯轴和轴套装配七类中文语法。其他结构由 Agent 拆成[参数和几何特征](references/assistant.md)。必要尺寸缺失时先列出缺项。无法建模或核验的要求会阻断交付。
+命令行内置法兰、矩形孔板、长圆孔板、L 形支架、轴套、阶梯轴、轴套装配、带槽导向座和双支座导轴总成九类中文语法。用 `python scripts/assistant.py --catalog` 查看字段。其他结构由 Agent 拆成[参数和几何特征](references/assistant.md)。必要尺寸缺失时先列出缺项。无法建模或核验的要求会阻断交付。
 
 ## 安装
 
@@ -73,10 +73,11 @@ A3 流程的路径形如 `runs/demo/flange`，预览名为 `pending/preview.png`
 | wide | 200 | 58 | 156 |
 
 ```bash
+python scripts/assistant.py --spec examples/recipes/guide-fork.json --batch examples/recipes/variants.csv --plan
 python scripts/assistant.py --spec examples/recipes/guide-fork.json --batch examples/recipes/variants.csv --out runs/series
 ```
 
-分别打开 `runs/series/narrow` 和 `runs/series/wide` 复核。任一款放行后，解压其 `cad-guide-fork.zip`，在解压后的专用 Skill 目录安装依赖，即可保留结构、重算尺寸。
+预检通过后再执行第二条命令。分别打开 `runs/series/narrow` 和 `runs/series/wide` 复核。任一款放行后，解压其 `cad-guide-fork.zip`，在解压后的专用 Skill 目录安装依赖，即可保留结构、重算尺寸。
 
 ```bash
 python scripts/assistant.py --set L=190 --set Slot=54 --set Pitch=146 --out runs/next
@@ -94,4 +95,4 @@ python scripts/assistant.py --set L=190 --set Slot=54 --set Pitch=146 --out runs
 
 **适用范围**　通用配方采用 A0 第一角法，A3 单件采用第三角法。默认长度 mm、角度 °。外部 STEP 的几何投影和干涉检查无法确定全部设计配合。减速器的载荷、运动及有限元示例有专门的输入条件。当前输出用于设计复核，制造前仍需审签。暂不支持 DWG。命令行回读与 GUI 打开验证分别记录。
 
-**v1.7.1** · [配方与本地 MCP](references/assistant.md) · [零件审阅及有限元](references/review.md) · [历版命令](references/versions.md) · [项目研读记录](references/github-learning.md)
+**v1.8.0** · [配方与本地 MCP](references/assistant.md) · [零件审阅及有限元](references/review.md) · [历版命令](references/versions.md) · [项目研读记录](references/github-learning.md)

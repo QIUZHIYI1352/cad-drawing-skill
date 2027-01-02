@@ -56,6 +56,13 @@ class Gates(unittest.TestCase):
             cad.release(job,'复核不通过，本图缺少孔径与孔距，禁止交付')
         self.assertFalse((job/'delivery').exists())
 
+    def test_review_decisions(self):
+        from solid.signoff import check_note
+        for note in ['图面不 合 格，尺寸遗漏，暂不交付','签注结果，DO NOT RELEASE this drawing','剖面线不完整，禁止放行']:
+            with self.assertRaisesRegex(ValueError,'签注'):
+                check_note(note)
+        check_note('核对主视图与剖视图，孔距164，四孔无压线，未做GUI打开验证。',minimum=20)
+
     def test_retry_and_changed_file(self):
         job=self.build({'width':320})
         self.assertEqual(cad.read(job/'gate.json')['state'],'REVIEW')

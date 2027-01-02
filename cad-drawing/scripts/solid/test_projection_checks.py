@@ -49,6 +49,20 @@ class ProjectionChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'左列孔心'):
             projected_edges(self.ms,self.views,self.style,True)
 
+    def test_scaled_feature_witness(self):
+        self.doc.appids.add('RD')
+        self.style.update(scale=0.5)
+        self.style['views']['plan']=(350,222)
+        self.views['generated']={'dims':[['plan','h',-60,60,0,'']]}
+        e=self.ms.add_linear_dim(base=(0,270),p1=(320,222),p2=(380,222),text='<>').dimension
+        e.set_xdata('RD',[(1000,'plan'),(1000,'feature-0')])
+        projected_edges(self.ms,self.views,self.style,False)
+        e.dxf.defpoint2=(320,237)
+        e.dxf.defpoint3=(380,237)
+        self.assertEqual(e.get_measurement(),60)
+        with self.assertRaisesRegex(ValueError,'引出点偏移'):
+            projected_edges(self.ms,self.views,self.style,False)
+
     def test_mismatched_pdf(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/'job'

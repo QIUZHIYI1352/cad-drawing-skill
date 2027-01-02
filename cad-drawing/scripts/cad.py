@@ -1,5 +1,4 @@
 """Generate review sets; publish only a reviewed, unchanged, complete set."""
-import re
 import argparse, csv, hashlib, json, os, shutil, sys, tempfile
 from pathlib import Path
 from datetime import datetime, timezone
@@ -145,9 +144,8 @@ def build(source,job):
 def release(job,note):
     gate=read(job/'gate.json')
     require(gate['state']=='REVIEW','该任务不在待复核状态')
-    require(len(note.strip())>=8 and len(set(note.strip()))>=5,'须记录具体复核观察')
-    require(not re.search(r'不通过|未通过|拒绝|驳回|未复核|禁止交付|不予放行|待复核|实际观察记录|替换为|\b(fail(?:ed)?|reject(?:ed)?|blocked|not approved)\b',
-                          note,re.I),'签注含未通过结论或占位文字，请使用 reject 或填写真实复核记录')
+    from solid.signoff import check_note
+    check_note(note)
     pending=job/'pending'
     require(not pending.is_symlink() and inventory(pending)==gate['files'],'复核材料已变化，禁止交付')
     require(not (job/'delivery').exists(),'禁止覆盖已有交付')

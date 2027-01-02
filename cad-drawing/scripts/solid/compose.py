@@ -2,7 +2,7 @@
 import ast
 import operator
 import re
-from core import cq, demand, bounds, write, csvfile, EPS
+from geometry_limits import EPS, demand
 import math
 
 OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
@@ -87,6 +87,7 @@ def expand(spec):
                 pts,h=f['size']
                 demand(3<=len(pts)<=128 and EPS<calc(h)<=1e5,'轮廓点或厚度错误')
                 size=[[vec(pt,2) for pt in pts],calc(h)]
+                validate_profile(size[0])
             else:
                 size=vec(f['size'],2 if kind=='cylinder' else 3)
                 demand(min(size)>EPS and max(size)<=1e5,'特征尺寸须为正且不超过 100000 mm')
@@ -100,11 +101,19 @@ def expand(spec):
                        (nx==1 or px>EPS) and (ny==1 or py>EPS),'阵列数量或中心距无效')
                 shifts=[((a-(nx-1)/2)*px,(b-(ny-1)/2)*py) for a in range(int(nx)) for b in range(int(ny))]
                 if kind in ('cylinder','slot') and op=='cut':
-                    for a,n,pitch in zip([k for k in range(3) if k!=i],(nx,ny),(px,py)):
-                        if n>1:grids.append((a,pos[a],(n-1)*pitch))
+                    axes=[k for k in range(3) if k!=i]
+                    widths=[size[0],size[1] if kind=='slot' else size[0]]
+                    for j,(n,pitch) in enumerate(((nx,px),(ny,py))):
+                        if n==1:continue
+                        demand(pitch-widths[j]>EPS,'孔阵或槽阵相切、相交或间隙不足')
+                        a,other=axes[j],axes[1-j]
+                        centers={pos[other]+shift[1-j] for shift in shifts}
+                        grids.append((a,pos[a],(n-1)*pitch,other,centers,(pos[i],pos[i]+size[-1])))
             if 'polar' in f:
                 n,pcd,start=vec(f['polar'],3)
                 demand(int(n)==n and 2<=n<=100 and pcd>EPS,'分布圆参数无效')
+                if kind=='cylinder' and op=='cut':
+                    demand(pcd*math.sin(math.pi/n)-size[0]>EPS,'分布圆相邻孔相切、相交或间隙不足')
                 angles=[math.radians(start+360*j/n) for j in range(int(n))]
                 shifts=[(pcd/2*math.cos(a),pcd/2*math.sin(a)) for a in angles]
                 if axis=='Z' and kind=='cylinder' and op=='cut':
@@ -138,16 +147,21 @@ def expand(spec):
 def require_feature_dims(parts,dims,grids,circles):
     """Check hole/slot coverage independently of the list of requested dimensions."""
     planes={'front':(0,2),'plan':(0,1),'side':(1,2)}
-    def span(axis,mid,length,mark):
+    def span(axis,mid,length,other,centers,depth):
         for view,orientation,a,b,base,label in dims:
-            if planes[view][orientation=='v']!=axis or mark!=label:
+            if planes[view][orientation=='v']!=axis or label:
                 continue
             center=-(a+b)/2 if view=='side' and axis==1 else (a+b)/2
             if abs(b-a-length)<=EPS and abs(mid-center)<=EPS:
-                return True
+                transverse=planes[view][orientation=='h']
+                baseline=-base if view=='side' and transverse==1 else base
+                if transverse==other:
+                    if any(abs(baseline-c)<=EPS for c in centers):return True
+                elif depth[0]-EPS<=baseline<=depth[1]+EPS:
+                    return True
         return False
-    for axis,mid,length in grids:
-        demand(span(axis,mid,length,''),'漏标孔阵或槽阵中心跨度')
+    for grid in grids:
+        demand(span(*grid),'漏标孔阵或槽阵中心跨度，或引出位置未对准阵列')
     for key,steps in parts.items():
         for f in steps:
             if f['op']!='cut':continue
@@ -163,7 +177,15 @@ def require_feature_dims(parts,dims,grids,circles):
                                for v,orient,a,b,_,mark in dims),key+' 漏标长圆槽尺寸')
 
 
+def validate_profile(points):
+    from shapely.geometry import Polygon
+    poly=Polygon(points)
+    demand(poly.is_valid and poly.area>EPS and len(set(map(tuple,points)))==len(points),
+           '轮廓自交、重复点或零面积')
+
+
 def primitive(f):
+    from core import cq
     at=f['at']
     size=f['size']
     if f['kind']=='box':
@@ -173,13 +195,11 @@ def primitive(f):
     plane=cq.Workplane('XY',origin=at)
     if f['kind']=='slot':
         return plane.slot2D(*size[:2]).extrude(size[2]).val()
-    from shapely.geometry import Polygon
-    poly=Polygon(size[0])
-    demand(poly.is_valid and poly.area>EPS and len(set(map(tuple,size[0])))==len(size[0]),'轮廓自交、重复点或零面积')
     return plane.polyline(list(map(tuple,size[0]))).close().extrude(size[1]).val()
 
 
 def construct(spec,root):
+    from core import cq, write, csvfile
     recipe=expand(spec)
     assembly=cq.Assembly(name='Design')
     refs={}
@@ -207,6 +227,7 @@ def construct(spec,root):
 
 
 def compare(items,refs,root,recipe):
+    from core import bounds, csvfile
     from recognize import features
     rows=[['零件','特征','模型值','STEP 实测','绝对偏差','判定']]
     def check(key,what,expected,actual,limit=EPS):

@@ -9,10 +9,8 @@ from OCP.HLRBRep import HLRBRep_Algo,HLRBRep_HLRToShape
 from OCP.HLRAlgo import HLRAlgo_Projector
 from OCP.gp import gp_Ax2,gp_Pnt,gp_Dir
 from collections import Counter
-EPS=1e-4
+from geometry_limits import EPS, demand
 VOLUME=1e-6
-def demand(ok,msg):
-    if not ok: raise ValueError(msg)
 def write(path,data):
     path.write_text(json.dumps(data,indent=2,ensure_ascii=False,allow_nan=False))
 def read(path):

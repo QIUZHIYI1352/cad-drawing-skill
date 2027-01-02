@@ -73,6 +73,26 @@ def projected_edges(space, views, style, rd):
                 demand(len(indices) and local.buffer(tol,quad_segs=3).covers(line),
                        f'{name} 投影边缺失 {line.bounds}')
             count += 1
+    if 'generated' in views:
+        dims=views['generated']['dims']
+        by_key={}
+        for entity in space.query('DIMENSION'):
+            view,key=(tag.value for tag in entity.get_xdata('RD')[:2])
+            if key.startswith('feature-'):
+                demand(key not in by_key,'重复特征标注 '+key)
+                by_key[key]=(view,entity)
+        demand(len(by_key)==len(dims),'特征标注数量不符')
+        for i,(view,axis,a,b,base,mark) in enumerate(dims):
+            key=f'feature-{i}'
+            demand(key in by_key and by_key[key][0]==view,'特征标注视图不符 '+key)
+            entity=by_key[key][1]
+            x,y=style['views'][view]
+            expected=[(q,base) if axis=='h' else (base,q) for q in (a,b)]
+            actual=sorted(((p.x-x)/scale,(p.y-y)/scale)
+                          for p in (entity.dxf.defpoint2,entity.dxf.defpoint3))
+            demand(all(math.dist(u,v)<=EPS for u,v in zip(actual,expected)),
+                   '特征尺寸引出点偏移 '+key)
+            demand(entity.dxf.text==mark+'<>','特征标注符号不符 '+key)
     if rd:
         e = next(e for e in space.query('DIMENSION') if e.get_xdata('RD')[1].value=='mount-y')
         x,y = style['views']['plan']

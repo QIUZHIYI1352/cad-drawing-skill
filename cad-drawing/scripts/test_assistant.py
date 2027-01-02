@@ -4,6 +4,8 @@ from pathlib import Path
 import tempfile
 import unittest
 from zipfile import ZipFile
+from unittest.mock import patch
+from subprocess import CompletedProcess
 from assistant import BASE, LIBRARY, read, plan, run, batch, validate, pack
 
 def example(key):
@@ -15,6 +17,8 @@ class AssistantTests(unittest.TestCase):
             '请画一个L形支架，宽120，底长90，总高80，厚10，底孔直径12，孔距80，立孔直径32，孔高48',
             '阶梯轴 Φ28×42、Φ46×76、Φ34×50','长圆孔板160×90×12，槽长68，槽宽14，槽距46',
             '法兰，外径150，中心孔62，厚18，分布圆110，均布6个直径12的通孔，起始角0°',
+            '带槽导向座，总长160，总宽86，总高40，底厚10，槽宽50，孔距120，孔径10',
+            '双支座导轴总成，底板长240，底板宽120，板厚16，座厚24，座距144，孔心距板面60，轴径38，座孔径40，座宽60，安装孔径12，横向孔距204，纵向孔距90，导轴全长276',
             '矩形孔板 180×110×12，4列3行，列距44，行距35，孔径12']
         names=set()
         for sample in samples:
@@ -30,7 +34,8 @@ class AssistantTests(unittest.TestCase):
                        '轴套外径20内径10长30带油槽','轴套外径20内径10长30°']:
             self.assertEqual(plan(sample)['state'],'NEEDS_INPUT')
         self.assertEqual(plan('轴套内径10长30',override={'OD':20})['state'],'READY')
-        self.assertEqual(plan('双支座导轴总成')['state'],'DESIGN_REQUIRED')
+        self.assertEqual(plan('双支座导轴总成')['state'],'NEEDS_INPUT')
+        self.assertEqual(plan('蜗轮箱')['state'],'DESIGN_REQUIRED')
 
     def test_unknown_params(self):
         with self.assertRaisesRegex(ValueError,'未知参数'):
@@ -61,7 +66,55 @@ class AssistantTests(unittest.TestCase):
             with ZipFile(pack(Path(tmp),spec)) as z:
                 self.assertEqual(json.loads(z.read('cad-twin-support/assets/saved.json')),spec)
                 self.assertIn('cad-twin-support/SKILL.md',z.namelist())
+                self.assertIn('cad-twin-support/scripts/solid/signoff.py',z.namelist())
+                self.assertNotIn('cad-twin-support/scripts/run_tests.py',z.namelist())
                 self.assertFalse(any('recipes.json' in k or '__pycache__' in k for k in z.namelist()))
+
+    def test_batch_preview(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest=Path(tmp)/'work'
+            src=BASE/'examples/recipes/variants.csv'
+            result=batch(example('guide-fork'),src,dest,preview=True)
+            self.assertEqual(result['state'],'READY')
+            self.assertEqual([v['parameters']['L'] for v in result['results']],[150,200])
+            self.assertFalse(dest.exists())
+            path=Path(tmp)/'bad.csv'
+            path.write_text('id,L\nA,18\nB,xxx\nC,50\n')
+            with self.assertRaisesRegex(ValueError,'第 2 行.*第 3 行.*第 4 行'):
+                batch(example('guide-fork'),path,dest)
+            self.assertFalse(dest.exists())
+
+    def test_missing_generator(self):
+        result=CompletedProcess([],1,'',"ModuleNotFoundError: No module named 'shapely'")
+        with tempfile.TemporaryDirectory() as tmp, patch('assistant.subprocess.run',return_value=result):
+            dest=Path(tmp)/'work'
+            with self.assertRaisesRegex(ValueError,'shapely'):
+                run(example('flange'),dest)
+            self.assertIn('shapely',read(dest/'gate.json')['reason'])
+            self.assertFalse((dest/'pending').exists())
+
+    def test_grid_witness(self):
+        for key,index,value in [('guide-fork',2,30),('grid-plate',0,19),('slotted-plate',1,9)]:
+            spec=example(key)
+            spec['dimensions'][index][4]=value
+            with self.subTest(key=key),self.assertRaisesRegex(ValueError,'未对准阵列'):
+                validate(spec)
+
+    def test_array_clearance(self):
+        for key,params in [('flange',{'N':40}),('flange',{'N':6,'PCD':100,'OD':180,'ID':20,'D':50}),
+                           ('grid-plate',{'PX':12}),('slotted-plate',{'P':14})]:
+            spec=example(key)
+            spec['params'].update(params)
+            spec.pop('rules')
+            with self.subTest(key=key),self.assertRaisesRegex(ValueError,'相切'):
+                validate(spec)
+
+    def test_bad_profile_plan(self):
+        spec=example('guide-fork')
+        spec['parts'][0]['features'][0].update(shape='profile',
+            size=[[[0,0],['L','W'],[0,'W'],['L',0]],'H'])
+        with self.assertRaisesRegex(ValueError,'自交'):
+            plan(spec=spec)
 
     def test_interference(self):
         spec=example('shaft-sleeve')

@@ -7,6 +7,7 @@
 优先核对几何、装配位置、孔型、剖切、出图格式和用途。已有 STEP 走 [STEP 流程](solid.md)，需要 A3 单件或 STL 走 [单件流程](parameters.md)。新设计需要模型、剖切图或保存为专用 Skill 时走下面的流程。长度 mm，角度度，通用配方图纸采用 A0 横向第一角法。世界原点由配方给定。
 
 ```bash
+python scripts/assistant.py --catalog
 python scripts/assistant.py '轴套外径60内径36长70' --plan
 python scripts/assistant.py '轴套外径60内径36长70' --out runs/bushing
 python scripts/assistant.py --spec examples/recipes/twin-support.json --out runs/supports
@@ -19,7 +20,7 @@ python scripts/assistant.py --spec examples/recipes/twin-support.json --out runs
 | DESIGN_REQUIRED | 助手把自由描述拆成下述 JSON，保留每项要求。此状态不要求用户写配方。 |
 | BLOCKED | 保留原因和失败任务目录。排版修复限三次。干涉、虚假的尺寸、未知单位或非法几何立即停止，不改设计值。 |
 
-本地语法支持下列七类中文输入。字段别名、基准约定和建模规则见 [recipes.json](../assets/recipes.json)。本地语法无法理解的句子由宿主助手解析。没有外部模型服务调用。
+本地语法支持下列九类中文输入。字段别名、基准约定和建模规则见 [recipes.json](../assets/recipes.json)。本地语法无法理解的句子由宿主助手解析。没有外部模型服务调用。
 
 - 轴套外径60内径36长70
 - 轴套装配，轴径30，轴长140，套外径58，套内径31，套长70
@@ -28,6 +29,8 @@ python scripts/assistant.py --spec examples/recipes/twin-support.json --out runs
 - 矩形孔板 180×110×12，4列3行，列距44，行距35，孔径12
 - 长圆孔板 160×90×12，槽长68，槽宽14，槽距46
 - L形支架，宽120，底长90，总高80，厚10，底孔直径12，孔距80，立孔直径32，孔高48
+- 带槽导向座，总长160，总宽86，总高40，底厚10，槽宽50，孔距120，孔径10
+- 双支座导轴总成，底板长240，底板宽120，板厚16，座厚24，座距144，孔心距板面60，轴径38，座孔径40，座宽60，安装孔径12，横向孔距204，纵向孔距90，导轴全长276
 
 ## 2　新结构由助手编写配方
 
@@ -52,8 +55,11 @@ python scripts/cad.py release runs/supports --review "替换为本次读图所�
 
 ```bash
 python scripts/assistant.py --set L=200 --set Slot=58 --set Pitch=156 --out runs/wide
+python scripts/assistant.py --batch assets/variant.csv --plan
 python scripts/assistant.py --batch assets/variant.csv --out runs/series
 ```
+
+批量预检读取整张表，输出每个 ID 的完整参数与覆盖项。发现无效行时汇总记录序号和原因，整批不创建任务。预检不会执行布尔运算或判断真实装配干涉。正式出图请移除 `--plan` 并指定 `--out`。
 
 CSV 表头第一列 id，其他列用参数名。1–100 行，ID 不重复。未列出的参数沿用基准。事先校验所有行，建模阶段每行单独检查和签注。整批有失败时禁止声称整批通过。新增特征回母版重建配方。
 

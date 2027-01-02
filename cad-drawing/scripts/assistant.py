@@ -51,6 +51,14 @@ def decimal(text):
     return float(text) if '.' in text else int(text)
 
 
+def catalog():
+    if SAVED.exists():
+        spec=read(SAVED)
+        return {spec['name']:dict(title=spec['title'],parameters=spec['params'],
+                                  labels=spec.get('labels',{}))}
+    return {k:dict(names=v['names'],fields=v['fields']) for k,v in read(LIBRARY).items()}
+
+
 def parse(request):
     """Bounded local grammar. The host agent translates free-form requests to recipes."""
     require(0<len(request)<=2000,'请提供简短描述')
@@ -160,7 +168,7 @@ def pack(root, spec):
             allowed={'.py'} if sub=='scripts' else {'.json','.html'}
             for src in (BASE/sub).rglob('*'):
                 if (src.is_symlink() or src.suffix not in allowed or not src.is_file()
-                    or src.name in {'recipes.json','saved.json','cad_mcp.py'}
+                    or src.name in {'recipes.json','saved.json','cad_mcp.py','run_tests.py'}
                     or src.name.startswith('test_') or src.name.startswith('.')):
                     continue
                 target=folder/src.relative_to(BASE)
@@ -215,6 +223,10 @@ def run(spec,job,source=None):
             proc=subprocess.run([sys.executable,str(BASE/'scripts/solid/build.py'),str(work),
                      '--recipe',str(model)],capture_output=True,text=True,timeout=480)
             (job/'build.log').write_text(proc.stdout+proc.stderr,encoding='utf8')
+            if not (work/'gate.json').is_file():
+                lines=(proc.stderr or proc.stdout).strip().splitlines()
+                why=lines[-1][:400] if lines else '没有诊断输出'
+                raise ValueError(f'出图进程退出码 {proc.returncode}，未写入门禁记录。{why}。详见 build.log')
             gate=read(work/'gate.json')
             if proc.returncode or gate['state']!='REVIEW':
                 for proof in ['interference.json','intersection.csv','freecad.json','repairs.json']:
@@ -223,7 +235,7 @@ def run(spec,job,source=None):
             pending=work/'pending'
             require(gate['files']=={f.name:digest(f) for f in pending.iterdir()},'出图后文件已改变')
             skill=pack(pending,spec)
-            trace=dict(version='1.7.1',source=source or {},defaults=spec.get('defaults',[]),
+            trace=dict(version=read(BASE/'assets/version.json')['version'],source=source or {},defaults=spec.get('defaults',[]),
                        recipe=digest(pending/'recipe.json'),step=digest(pending/'model.step'),
                        dxf=digest(pending/'assembly.dxf'),skill=skill.name,skill_sha256=digest(skill))
             write(pending/'trace.json',trace)
@@ -237,7 +249,7 @@ def run(spec,job,source=None):
         raise
 
 
-def batch(spec,path,output):
+def plan_batch(spec,path):
     with path.open(encoding='utf-8-sig',newline='') as stream:
         reader=csv.DictReader(stream)
         fields=reader.fieldnames or []
@@ -246,20 +258,34 @@ def batch(spec,path,output):
     require(1<=len(rows)<=100,'批次限 1 到 100 行')
     ids=set()
     planned=[]
-    for row in rows:
+    errors=[]
+    for line,row in enumerate(rows,2):
         key=row.pop('id')
-        require(key and re.fullmatch('[a-zA-Z0-9_-]{1,48}',key) and key.lower() not in ids,'批次 ID 重复或无效')
-        ids.add(key.lower())
-        require(None not in row and all(row.values()),'CSV 列缺失或多余')
-        changes={k:decimal(v.strip()) for k,v in row.items()}
-        variant=customize(spec,changes)
-        validate(variant)
-        planned.append((key,variant,changes))
+        try:
+            require(key and re.fullmatch('[a-zA-Z0-9_-]{1,48}',key) and key.lower() not in ids,'批次 ID 重复或无效')
+            ids.add(key.lower())
+            require(None not in row and all(row.values()),'CSV 列缺失或多余')
+            changes={k:decimal(v.strip()) for k,v in row.items()}
+            variant=customize(spec,changes)
+            validate(variant)
+            planned.append((key,variant,changes))
+        except (ValueError,ArithmeticError) as exc:
+            errors.append(f'第 {line} 行 ({key}) {exc}')
+    require(not errors,'；'.join(errors))
+    return planned
+
+
+def batch(spec,path,output,*,preview=False,source=None):
+    planned=plan_batch(spec,path)
+    if preview:
+        return dict(state='READY',count=len(planned),results=[
+            dict(id=key,parameters=variant['params'],changes=changes)
+            for key,variant,changes in planned])
     output.mkdir(parents=True,exist_ok=False)
     results=[]
     for key,variant,changes in planned:
         try:
-            results.append(run(variant,output/key,dict(batch_id=key,**provenance(spec['params'],changes))))
+            results.append(run(variant,output/key,dict(batch_id=key,base=source or {},**provenance(spec['params'],changes))))
         except Exception as e:
             results.append(dict(state='BLOCKED',id=key,reason=str(e)))
     status='REVIEW' if all(r['state']=='REVIEW' for r in results) else 'BLOCKED'
@@ -272,24 +298,30 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('request',nargs='?')
     ap.add_argument('--spec',type=Path)
-    ap.add_argument('--plan',action='store_true')
+    ap.add_argument('--plan',action='store_true',help='预检单件或整份 CSV，不创建出图任务')
+    ap.add_argument('--catalog',action='store_true',help='查看支持的类型和参数')
     ap.add_argument('--batch',type=Path)
     ap.add_argument('--set',action='append',default=[])
     ap.add_argument('--out',type=Path)
     args=ap.parse_args()
+    if args.catalog:
+        require(not any([args.request,args.spec,args.plan,args.batch,args.set,args.out]),'--catalog 请单独使用')
+        print(json.dumps(catalog(),ensure_ascii=False,indent=2))
+        return 0
     changed=unique([(k,decimal(v)) for k,v in (s.split('=',1) for s in args.set)])
-    require(not (args.plan and args.batch),'批量任务请直接执行，不支持仅预览首行')
+    require(not (args.plan and args.out),'预检不写出文件，请移除 --out')
     original=read(args.spec) if args.spec else None
     result=plan(args.request,original,changed)
-    if result['state']=='READY' and not args.plan:
-        require(args.out,'请指定 --out 新目录，或使用 --plan 仅核对需求')
+    if result['state']=='READY' and (args.batch or not args.plan):
+        require(args.out or args.plan,'请指定 --out 新目录，或使用 --plan 仅核对需求')
         spec=result['recipe']
+        base=read(SAVED) if SAVED.is_file() else original or parse(args.request)['recipe']
+        source=dict(request=args.request,evidence=result.get('evidence'),
+                    **provenance(base['params'],changed))
         if args.batch:
-            result=batch(spec,args.batch,args.out.resolve())
+            result=batch(spec,args.batch,args.out,preview=args.plan,source=source)
         else:
-            base=read(SAVED) if SAVED.is_file() else original or parse(args.request)['recipe']
-            result=run(spec,args.out,dict(request=args.request,evidence=result.get('evidence'),
-                       **provenance(base['params'],changed)))
+            result=run(spec,args.out,source)
     print(json.dumps(result,ensure_ascii=False,indent=2))
     return 0 if result['state'] in ('READY','REVIEW') else 2
 

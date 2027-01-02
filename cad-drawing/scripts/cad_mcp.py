@@ -5,7 +5,7 @@ import re
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
-from assistant import LIBRARY, digest, plan, read, require, run
+from assistant import LIBRARY, catalog, digest, plan, read, require, run
 
 server=FastMCP("cad-assistant")
 ROOT=Path(os.environ.get('CAD_WORKSPACE','runs')).resolve()
@@ -21,8 +21,7 @@ def task(job):
 @server.tool()
 def cad_catalog() -> dict[str, Any]:
     """返回本地中文语法、字段别名和示例配方。新结构可直接使用 recipe。"""
-    catalog=read(LIBRARY)
-    return dict(families={k:dict(names=v['names'],fields=v['fields']) for k,v in catalog.items()},
+    return dict(families=catalog(),
                 example=read(LIBRARY.parent.parent/'examples/recipes/guide-fork.json'))
 
 

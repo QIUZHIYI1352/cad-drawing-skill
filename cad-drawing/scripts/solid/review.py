@@ -80,7 +80,8 @@ def sign(job,note):
     demand(m['state']=='PENDING' and m['sha256']==files(out),'审阅文件缺失或被修改')
     from audit_parts import verify
     demand(verify(out)==read(out/'audit-parts.json'),'二次检查失败')
-    demand(len(note.strip())>=20,'需记录具体图面及计算复核结论')
+    from signoff import check_note
+    check_note(note,minimum=20)
     demand(not (job/'reviewed').exists(),'禁止覆盖')
     write(out/'review-state.json',dict(m,state='REVIEW_ONLY',note=note))
     out.rename(job/'reviewed')
